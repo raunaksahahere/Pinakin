@@ -53,6 +53,10 @@ may use, and can make their thumbnails.
   check. They are kept in `~/.cache/pinakin/thumbs/library`, at most 256 MiB.
   Pinakin also reads the thumbnails your file manager keeps in
   `~/.cache/thumbnails`, and never writes there.
+- **Removing a folder** from the list doesn't delete the thumbnails already
+  made of it. They stay in the cache until newer ones push them out. Pinakin no
+  longer hands them out, since the folder list is checked first. To remove them
+  now, delete `~/.cache/pinakin/thumbs/library`.
 - **The folder list is the control.** Without the setting it holds your
   Pictures, Videos and Downloads folders ([usage.md](usage.md#library-folders)).
   `folders = []` turns the Library off.
