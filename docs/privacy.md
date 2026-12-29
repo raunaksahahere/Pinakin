@@ -43,12 +43,16 @@ or sandbox without access to your session, or on another machine.
 ## The Library and your own files
 
 The Library is for the photos and videos already on your computer. It has no
-page yet: so far Pinakin has only the check that decides which files the
-Library may use.
+page yet: so far Pinakin has the check that decides which files the Library
+may use, and can make their thumbnails.
 
 - **What it may read:** `.png`, `.jpg`, `.jpeg` and `.mp4` files in the
   folders of `[library] folders` and their subfolders. The type is taken from
   the file's name.
+- **Thumbnails** are made only when the page asks, for files that pass this
+  check. They are kept in `~/.cache/pinakin/thumbs/library`, at most 256 MiB.
+  Pinakin also reads the thumbnails your file manager keeps in
+  `~/.cache/thumbnails`, and never writes there.
 - **The folder list is the control.** Without the setting it holds your
   Pictures, Videos and Downloads folders ([usage.md](usage.md#library-folders)).
   `folders = []` turns the Library off.
