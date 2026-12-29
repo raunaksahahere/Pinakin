@@ -2804,6 +2804,8 @@ dependencies = [
  "futures-util",
  "gtk",
  "image",
+ "libc",
+ "percent-encoding",
  "pinakin-core",
  "pinakin-daemon",
  "serde",

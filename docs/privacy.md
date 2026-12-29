@@ -49,6 +49,10 @@ Library may use.
 - **What it may read:** `.png`, `.jpg`, `.jpeg` and `.mp4` files in the
   folders of `[library] folders` and their subfolders. The type is taken from
   the file's name.
+- **Converted copies.** A picture the page can't show by itself, such as a HEIC
+  photo, is kept as PNG or JPEG in `~/.cache/pinakin/converted`, at most 512 MiB,
+  readable only by you. Removing a folder stops Pinakin handing these out, but
+  leaves them until newer ones push them out. You can delete the folder.
 - **The folder list is the control.** Without the setting it holds your
   Pictures, Videos and Downloads folders ([usage.md](usage.md#library-folders)).
   `folders = []` turns the Library off.

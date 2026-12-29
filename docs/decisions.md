@@ -901,3 +901,12 @@ Build with `cargo build -p pinakin-app -p pinakin-cli`, then run `target/debug/p
 9. Bind `pinakin-app --toggle` with the Shortcuts tab's snippet: the key shows and hides the window.
 10. Close the window: it hides to the tray. Quit from the tray during a recording: the recording keeps going (`pinakin status`).
 
+## D141: Library pictures are tried in the web view first, then decoded in a helper process
+
+- **Native first.** The page loads the file as it is, and asks for a converted copy only when that fails. No table of distros or WebKit versions is kept: the running web view answers.
+- **gdk-pixbuf, not glycin directly.** GTK already brings it, and on newer distros it goes through glycin by itself. glycin isn't offered everywhere, and its 1.x and 2.x APIs differ.
+- **A separate process**, `pinakin-app --decode-image`, reads the already-opened file from standard input. It has 4 GiB of address space (at 1 GiB, a 12-megapixel JPEG XL fails in glycin's loaders), 20 seconds, a pixel limit and a bounded output, and its process group is killed with it. One runs at a time. This keeps crashes, hangs and memory spikes out of the app. It is **not a sandbox**.
+- **A missing decoder** is told from a damaged file by decoding a small good sample of the same format: error texts differ between distros and don't say.
+- **A `library:` URI scheme** serves the files and checks the folder list on every request. Tauri's asset scope would keep a file allowed after its folder was removed.
+- **The cache** holds at most 512 MiB, least recently used out first. Its names are hashes of path, size and modification time.
+- AVIF isn't listed in the Library yet. Camera RAW is a later step.

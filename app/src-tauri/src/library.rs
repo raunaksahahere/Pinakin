@@ -9,7 +9,7 @@ use pinakin_core::Config;
 use crate::error::{Result, UiError};
 
 /// The file extensions, in any case, that count as a photo or a video.
-const EXTENSIONS: [&str; 4] = ["png", "jpg", "jpeg", "mp4"];
+const EXTENSIONS: [&str; 9] = ["png", "jpg", "jpeg", "mp4", "heic", "heif", "tif", "tiff", "jxl"];
 
 /// Goes by the name only: the file isn't opened.
 fn is_photo_or_video(path: &Path) -> bool {

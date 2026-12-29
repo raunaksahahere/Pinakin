@@ -23,6 +23,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use pinakin_app::agents;
+use pinakin_app::library_images::{self, LibraryImages};
 use pinakin_app::select::Mode;
 use pinakin_app::status::StatusView;
 use tauri::{Emitter, Manager, RunEvent, WindowEvent};
@@ -42,6 +43,7 @@ pub struct AppState {
     /// The autostart entry, `~/.config/autostart/…` (D92).
     pub autostart_path: Option<PathBuf>,
     pub thumbs_dir: Option<PathBuf>,
+    pub library_images: LibraryImages,
     /// How agents should run Pinakin: `pinakin`, or a full path.
     pub pinakin_cmd: String,
     pub tray: Mutex<Option<tray::Tray>>,
@@ -160,6 +162,10 @@ fn pace_webkit_with_a_timer() {
 }
 
 fn main() -> ExitCode {
+    // The decoder helper (D141): nothing of the app may start in it.
+    if std::env::args_os().nth(1).is_some_and(|a| a == library_images::DECODE_ARG) {
+        return library_images::decode_stdin();
+    }
     let args = match parse_args() {
         Ok(args) => args,
         Err(code) => return code,
@@ -179,6 +185,12 @@ fn main() -> ExitCode {
         approvals_path: pinakin_daemon::approval::default_path(),
         autostart_path: pinakin_app::autostart::default_path(),
         thumbs_dir: pinakin_app::thumbs::default_dir(),
+        library_images: LibraryImages::new(
+            library_images::default_dir(),
+            // This running program, even if it was replaced on disk since.
+            PathBuf::from("/proc/self/exe"),
+            Default::default(),
+        ),
         pinakin_cmd,
         tray: Mutex::new(None),
         status: Mutex::new(StatusView::from(None)),
@@ -209,6 +221,13 @@ fn main() -> ExitCode {
             }
         }))
         .manage(state)
+        .register_asynchronous_uri_scheme_protocol("library", |ctx, request, responder| {
+            let app = ctx.app_handle().clone();
+            let main = ctx.webview_label() == "main";
+            tauri::async_runtime::spawn_blocking(move || {
+                responder.respond(commands::library_response(&app, main, request.uri()));
+            });
+        })
         .invoke_handler(tauri::generate_handler![
             commands::status,
             commands::start_daemon,
@@ -219,6 +238,7 @@ fn main() -> ExitCode {
             commands::set_private,
             commands::captures,
             commands::thumbnail,
+            commands::library_image_prepare,
             commands::delete_capture,
             commands::view_capture,
             commands::open_capture,

@@ -72,6 +72,20 @@ fails with `encoder_unavailable`, and the message names the package to
 install for your distro. The daemon logs which encoder it picked:
 `journalctl --user -u pinakin | grep encoder`.
 
+### HEIC and JPEG XL
+
+The Library opens these with the system's image decoders, which some distros leave out. TIFF needs nothing extra.
+
+| Distro | For HEIC | For JPEG XL |
+| --- | --- | --- |
+| Fedora | `libheif-freeworld`, from RPM Fusion | Nothing extra |
+| openSUSE Tumbleweed | `libheif-HEIF`, from Packman | Nothing extra |
+| openSUSE Leap 16.0 | `gdk-pixbuf-loader-libheif`, and `libheif-HEIF` from Packman | Nothing extra |
+| Arch | `libheif` | Nothing extra |
+| Debian 13 | `heif-gdk-pixbuf` | Nothing extra to view it; `libjxl-gdk-pixbuf` for decoding |
+| Ubuntu 24.04 | `heif-gdk-pixbuf libheif-plugin-libde265` | No package in the Ubuntu archive |
+| Ubuntu 26.04 | `libheif-plugin-libde265` | Nothing extra |
+
 ## From source
 
 `packaging/install.sh` installs the build dependencies (it asks for your

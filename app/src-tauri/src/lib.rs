@@ -8,6 +8,7 @@ pub mod error;
 pub mod gallery;
 pub mod hiding;
 pub mod library;
+pub mod library_images;
 pub mod recent;
 pub mod select;
 pub mod settings;
