@@ -262,6 +262,7 @@ async fn drawn(
     app: &AppHandle,
     path: PathBuf,
     ink: Option<String>,
+    hide: Vec<PixelRect>,
     crop: Option<PixelRect>,
 ) -> Result<(PathBuf, DynamicImage)> {
     let app = app.clone();
@@ -277,7 +278,7 @@ async fn drawn(
             ),
             Some(None) => return Err(UiError::invalid("the drawing isn't a PNG")),
         };
-        let img = screenshot::draw_on(&file, ink.as_deref(), crop)?;
+        let img = screenshot::draw_on(&file, ink.as_deref(), &hide, crop)?;
         Ok((file, img))
     })
     .await
@@ -290,9 +291,10 @@ pub async fn save_drawing(
     app: AppHandle,
     path: PathBuf,
     ink: Option<String>,
+    hide: Vec<PixelRect>,
     crop: Option<PixelRect>,
 ) -> Result<Capture> {
-    let (file, img) = drawn(&app, path, ink, crop).await?;
+    let (file, img) = drawn(&app, path, ink, hide, crop).await?;
     blocking(move || {
         let dir = file.parent().ok_or_else(|| UiError::invalid("the screenshot has no folder"))?;
         let jpeg = file.extension().is_some_and(|e| e == ImageFormat::Jpeg.extension());
@@ -308,9 +310,10 @@ pub async fn copy_drawing(
     app: AppHandle,
     path: PathBuf,
     ink: Option<String>,
+    hide: Vec<PixelRect>,
     crop: Option<PixelRect>,
 ) -> Result<()> {
-    let (_, img) = drawn(&app, path, ink, crop).await?;
+    let (_, img) = drawn(&app, path, ink, hide, crop).await?;
     desktop::copy_pixels(&app, img).await
 }
 
