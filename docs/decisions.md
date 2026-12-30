@@ -841,6 +841,15 @@ PATCH for fixes only, MINOR for features and for anything users have to change a
 
 **Orientation.** The EXIF note is applied to the thumbnail. Videos are not turned by their rotation tag, as for captures.
 
+### D144. The Library page
+
+The app keeps one scan snapshot and passes file information to the page in
+batches. The page keeps the metadata for sorting and searching, with only
+nearby rows and the keyboard focus row in the DOM. It asks for thumbnails
+only for visible tiles and keeps at most four requests in flight. Folder
+edits on either page go through the validated settings write, then the
+Library replaces its old scan.
+
 ## Open issues
 
 - **O1. Hyprland is unchecked (R11).** `pinakin shot` has been checked on niri only. The user will check Hyprland after setting up dual boot, around 2026-12-18 to 2026-12-19. Each milestone also needs COSMIC.
