@@ -27,13 +27,14 @@ use crate::library::library_file;
 pub const DECODE_ARG: &str = "--decode-image";
 
 /// Part of every cache name: raise it when the decoder's output changes.
-const CACHE_VERSION: &[u8] = b"1";
+const CACHE_VERSION: &[u8] = b"2";
 
 /// The helper's exit code for a picture with too many pixels.
 const TOO_LARGE: u8 = 3;
 
 /// A small good file of each kind, to tell a missing decoder from a damaged
 /// file: the decoders' own error messages don't.
+const AVIF_SAMPLE: &[u8] = include_bytes!("../samples/sample.avif");
 const HEIF_SAMPLE: &[u8] = include_bytes!("../samples/sample.heic");
 const TIFF_SAMPLE: &[u8] = include_bytes!("../samples/sample.tif");
 const JXL_SAMPLE: &[u8] = include_bytes!("../samples/sample.jxl");
@@ -80,6 +81,7 @@ impl Kind {
     /// The kinds that may need the system decoder, each with its sample.
     fn sample(self) -> Option<&'static [u8]> {
         match self {
+            Kind::Avif => Some(AVIF_SAMPLE),
             Kind::Heif => Some(HEIF_SAMPLE),
             Kind::Tiff => Some(TIFF_SAMPLE),
             Kind::Jxl => Some(JXL_SAMPLE),
@@ -117,6 +119,7 @@ impl Kind {
     fn decoded_by_name(path: &Path) -> Option<Kind> {
         let extension = path.extension()?.to_str()?.to_ascii_lowercase();
         match extension.as_str() {
+            "avif" => Some(Kind::Avif),
             "heic" | "heif" => Some(Kind::Heif),
             "tif" | "tiff" => Some(Kind::Tiff),
             "jxl" => Some(Kind::Jxl),
@@ -427,10 +430,37 @@ pub fn decode_stdin() -> ExitCode {
                 .chunks(upright.rowstride() as usize)
                 .any(|line| line[..row].iter().skip(3).step_by(4).any(|a| *a < 255))
         };
+        // Orientation can drop the original pixbuf's options. Keep the source
+        // profile so the web view can display wide-gamut photos correctly.
+        let profile = decoded.option("icc-profile");
         let bytes = if see_through {
-            upright.save_to_bufferv("png", &[])?
+            // Some gdk-pixbuf versions reject an RGB profile when saving PNG.
+            use image::{ExtendedColorType, ImageEncoder, codecs::png::PngEncoder};
+            let mut png = Vec::new();
+            let mut encoder = PngEncoder::new(&mut png);
+            if let Some(icc) = profile {
+                encoder.set_icc_profile(gtk::glib::base64_decode(&icc))?;
+            }
+            // A rotated pixbuf can have padding at the end of each row.
+            let pixels = upright.read_pixel_bytes();
+            let row = upright.width() as usize * 4;
+            let mut rgba = Vec::with_capacity(row * upright.height() as usize);
+            for line in pixels.chunks(upright.rowstride() as usize) {
+                rgba.extend_from_slice(&line[..row]);
+            }
+            encoder.write_image(
+                &rgba,
+                upright.width() as u32,
+                upright.height() as u32,
+                ExtendedColorType::Rgba8,
+            )?;
+            png
         } else {
-            upright.save_to_bufferv("jpeg", &[("quality", "92")])?
+            let mut options = vec![("quality", "92")];
+            if let Some(icc) = profile.as_deref() {
+                options.push(("icc-profile", icc));
+            }
+            upright.save_to_bufferv("jpeg", &options)?
         };
         io::stdout().write_all(&bytes)?;
         Ok(())

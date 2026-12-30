@@ -9,7 +9,7 @@ use pinakin_core::Config;
 use crate::error::{Result, UiError};
 
 /// The file extensions, in any case, that count as a photo or a video.
-const EXTENSIONS: [&str; 9] = ["png", "jpg", "jpeg", "mp4", "heic", "heif", "tif", "tiff", "jxl"];
+const EXTENSIONS: [&str; 10] = ["png", "jpg", "jpeg", "mp4", "heic", "heif", "tif", "tiff", "jxl", "avif"];
 
 /// Goes by the name only: the file isn't opened.
 fn is_photo_or_video(path: &Path) -> bool {
@@ -96,6 +96,7 @@ mod tests {
             f.photos.join("IMG_0001.JPG"),
             f.photos.join("2026/december/snow.jpeg"),
             f.videos.join("party.mp4"),
+            f.photos.join("holiday.AVIF"),
         ] {
             let path = file(path);
             assert_eq!(library_file(&path, &f.config).unwrap(), path);

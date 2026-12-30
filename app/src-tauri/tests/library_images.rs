@@ -1,6 +1,6 @@
 //! The Library's converted pictures, with the real helper (`pinakin-app
-//! --decode-image`). TIFF decodes everywhere. HEIC and JPEG XL depend on what
-//! is installed, so their test accepts either outcome and prints which it got.
+//! --decode-image`). TIFF decodes everywhere. AVIF, HEIC and JPEG XL depend
+//! on installed decoders, so the test accepts either outcome and reports it.
 
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
@@ -14,6 +14,7 @@ use pinakin_core::config::Library;
 const HEIC: &[u8] = include_bytes!("../samples/sample.heic");
 const TIFF: &[u8] = include_bytes!("../samples/sample.tif");
 const JXL: &[u8] = include_bytes!("../samples/sample.jxl");
+const AVIF: &[u8] = include_bytes!("../samples/sample.avif");
 const APP: &str = env!("CARGO_BIN_EXE_pinakin-app");
 
 struct Fixture {
@@ -139,6 +140,8 @@ fn damaged_and_misnamed_files_are_errors_and_the_next_one_works() {
         ("png.heic", png),
         ("tiff.png", TIFF),
         ("jxl.tif", JXL),
+        ("avif.heic", AVIF),
+        ("heic.avif", HEIC),
     ] {
         let path = f.file(name, bytes);
         assert_eq!(code(&images, &path, &f.config), "not_that_image", "{name}");
@@ -163,9 +166,12 @@ fn web_formats_are_given_as_they_are_and_never_converted() {
 fn a_missing_decoder_is_named() {
     let f = Fixture::new();
     let images = f.fake("exit 1", Limits::default());
-    for (name, bytes, format) in
-        [("a.heic", HEIC, "HEIC"), ("a.jxl", JXL, "JPEG XL"), ("a.tif", TIFF, "TIFF")]
-    {
+    for (name, bytes, format) in [
+        ("a.avif", AVIF, "AVIF"),
+        ("a.heic", HEIC, "HEIC"),
+        ("a.jxl", JXL, "JPEG XL"),
+        ("a.tif", TIFF, "TIFF"),
+    ] {
         let error = images.converted(&f.file(name, bytes), &f.config).unwrap_err();
         assert_eq!(error.code, "decoder_missing");
         assert!(error.message.contains(format), "{}", error.message);
@@ -189,10 +195,10 @@ fn a_decoder_that_hangs_floods_or_refuses_the_size_is_stopped() {
 }
 
 #[test]
-fn heic_and_jpeg_xl_open_or_say_the_decoder_is_missing() {
+fn optional_formats_open_or_say_the_decoder_is_missing() {
     let f = Fixture::new();
     let images = f.images(Limits::default());
-    for (name, bytes) in [("a.heic", HEIC), ("a.jxl", JXL)] {
+    for (name, bytes) in [("a.heic", HEIC), ("a.jxl", JXL), ("a.avif", AVIF)] {
         match images.converted(&f.file(name, bytes), &f.config) {
             Ok(picture) => {
                 assert_eq!(picture.kind, Kind::Jpeg);
@@ -203,5 +209,47 @@ fn heic_and_jpeg_xl_open_or_say_the_decoder_is_missing() {
                 eprintln!("{name}: no decoder here");
             }
         }
+    }
+}
+
+#[test]
+fn avif_is_offered_to_the_web_view_before_conversion() {
+    let f = Fixture::new();
+    let images = f.fake("exit 1", Limits::default());
+    let original = images.original(&f.file("photo.AVIF", AVIF), &f.config).unwrap();
+    assert_eq!(original.kind, Kind::Avif);
+    assert_eq!(original.bytes, AVIF);
+    assert!(f.cached().is_empty());
+}
+
+#[test]
+fn both_converted_formats_keep_the_colour_profile() {
+    use gtk::gdk_pixbuf::{Colorspace, Pixbuf};
+    use image::ImageDecoder;
+
+    // A small RGB profile header with a D50 white point and no tags.
+    let mut profile = [0u8; 132];
+    profile[3] = 132;
+    profile[8] = 2;
+    profile[12..24].copy_from_slice(b"mntrRGB XYZ ");
+    profile[36..40].copy_from_slice(b"acsp");
+    profile[68..80].copy_from_slice(&[0, 0, 246, 214, 0, 1, 0, 0, 0, 0, 211, 45]);
+    let encoded = gtk::glib::base64_encode(&profile);
+    let f = Fixture::new();
+    let images = f.images(Limits::default());
+    for (name, colour, kind) in
+        [("opaque.tif", 0x4488ccff, Kind::Jpeg), ("transparent.tif", 0x4488cc80, Kind::Png)]
+    {
+        let photo = Pixbuf::new(Colorspace::Rgb, true, 8, 4, 3).unwrap();
+        photo.fill(colour);
+        let tiff = photo.save_to_bufferv("tiff", &[("icc-profile", &encoded)]).unwrap();
+        let picture = images.converted(&f.file(name, &tiff), &f.config).unwrap();
+        assert_eq!(picture.kind, kind);
+        let mut decoder = image::ImageReader::new(std::io::Cursor::new(picture.bytes))
+            .with_guessed_format()
+            .unwrap()
+            .into_decoder()
+            .unwrap();
+        assert_eq!(decoder.icc_profile().unwrap().as_deref(), Some(&profile[..]));
     }
 }

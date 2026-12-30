@@ -86,6 +86,10 @@ The Library opens these with the system's image decoders, which some distros lea
 | Ubuntu 24.04 | `heif-gdk-pixbuf libheif-plugin-libde265` | No package in the Ubuntu archive |
 | Ubuntu 26.04 | `libheif-plugin-libde265` | Nothing extra |
 
+**AVIF** opens in the web view on most distros. If the web view can't show it,
+Pinakin uses the system decoder. On Ubuntu 24.04, install `libavif-gdk-pixbuf`
+for that step. Ubuntu 26.04 needs nothing extra.
+
 ## From source
 
 `packaging/install.sh` installs the build dependencies (it asks for your
