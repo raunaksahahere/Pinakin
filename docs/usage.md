@@ -85,8 +85,6 @@ Choose **Rescan** to pick up changes on disk. If a folder is gone or cannot
 be read, the Library shows which one and still lists the other folders.
 
 
-`[library] folders` chooses the folders that the Library may look in. The Library page isn't built yet, so nothing reads these folders so far. The Settings page doesn't show this setting: edit the file.
-
 ```toml
 [library]
 folders = ["~/Pictures", "~/Videos", "~/Downloads"]

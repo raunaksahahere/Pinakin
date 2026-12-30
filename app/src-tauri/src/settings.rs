@@ -214,7 +214,6 @@ mod tests {
         dir.path().join("pinakin/config.toml")
     }
 
-    /// M6 exit criterion: every setting persists.
     #[test]
     fn library_folder_edits_keep_files_and_reject_invalid_folders() {
         let tmp = tempfile::tempdir().unwrap();
@@ -236,6 +235,7 @@ mod tests {
         assert_eq!(fs::read(photo).unwrap(), b"keep");
     }
 
+    /// M6 exit criterion: every setting persists.
     #[test]
     fn every_setting_persists() {
         let tmp = tempfile::tempdir().unwrap();
