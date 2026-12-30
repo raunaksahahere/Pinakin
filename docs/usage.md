@@ -84,6 +84,7 @@ Settings to add or remove folders. Enter a full path, such as
 Choose **Rescan** to pick up changes on disk. If a folder is gone or cannot
 be read, the Library shows which one and still lists the other folders.
 
+The same folder list appears in `~/.config/pinakin/config.toml`:
 
 ```toml
 [library]
