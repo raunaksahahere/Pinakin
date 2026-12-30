@@ -220,6 +220,7 @@ fn main() -> ExitCode {
             commands::captures,
             commands::thumbnail,
             commands::delete_capture,
+            commands::library_trash,
             commands::view_capture,
             commands::open_capture,
             commands::show_capture,

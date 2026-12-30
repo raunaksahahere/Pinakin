@@ -40,6 +40,25 @@ pub fn library_file(path: &Path, config: &Config) -> Result<PathBuf> {
     if inside && real.is_file() && is_photo_or_video(&real) { Ok(real) } else { Err(refuse()) }
 }
 
+/// Move a photo or video to the desktop Trash. A failed move leaves the file
+/// alone, including on volumes where the desktop has no Trash.
+pub fn trash_file(path: &Path, config: &Config) -> Result<()> {
+    use gtk::gio::prelude::FileExt;
+
+    trash_with(path, config, |file| gtk::gio::File::for_path(file).trash(gtk::gio::Cancellable::NONE))
+}
+
+fn trash_with<E: std::fmt::Display>(
+    path: &Path,
+    config: &Config,
+    trash: impl FnOnce(&Path) -> std::result::Result<(), E>,
+) -> Result<()> {
+    let file = library_file(path, config)?;
+    trash(&file).map_err(|error| {
+        UiError::new("trash_failed", format!("Could not move {} to the Trash: {error}", file.display()))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use std::fs;
@@ -86,6 +105,46 @@ mod tests {
             Ok(real) => panic!("{} was accepted as {}", path.display(), real.display()),
             Err(e) => assert!(["path_not_allowed", "io"].contains(&e.code.as_str()), "{e:?}"),
         }
+    }
+
+    #[test]
+    fn trash_never_calls_the_desktop_for_an_outside_file() {
+        let f = fixture();
+        let outside = file(f.outside.join("keep.png"));
+        let link = f.photos.join("escape.png");
+        symlink(&outside, &link).unwrap();
+        for path in [&outside, &link] {
+            let error =
+                trash_with::<&str>(path, &f.config, |_| panic!("outside file reached Trash")).unwrap_err();
+            assert_eq!(error.code, "path_not_allowed");
+        }
+        assert!(outside.exists());
+    }
+
+    #[test]
+    fn a_failed_trash_move_has_no_delete_fallback() {
+        let f = fixture();
+        let photo = file(f.photos.join("keep.png"));
+        let error = trash_with(&photo, &f.config, |path| {
+            assert_eq!(path, photo);
+            Err("no Trash on this volume")
+        })
+        .unwrap_err();
+        assert_eq!(error.code, "trash_failed");
+        assert_eq!(fs::read(photo).unwrap(), b"x");
+    }
+
+    #[test]
+    fn trash_uses_the_resolved_library_path() {
+        let f = fixture();
+        let photo = file(f.photos.join("keep.png"));
+        let link = f.videos.join("alias.png");
+        symlink(&photo, &link).unwrap();
+        trash_with::<&str>(&link, &f.config, |path| {
+            assert_eq!(path, photo);
+            Ok(())
+        })
+        .unwrap();
     }
 
     #[test]

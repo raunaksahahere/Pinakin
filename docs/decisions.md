@@ -821,6 +821,14 @@ PATCH for fixes only, MINOR for features and for anything users have to change a
 
 **`extract_frames`** took any file anywhere under the video folder, so an agent could read a video that wasn't a capture, such as one of the user's own in a folder that is also in the Library. It now takes only what `list_captures` lists as a recording: a `pinakin-*.mp4` directly in the video folder, after links are resolved. A recording the user renames is refused.
 
+### D145. Moving Library files to the Trash
+
+The Library checks the path against the current folder list before calling
+GIO's Trash operation. If the desktop or volume cannot trash the file, the
+app reports the failure and has no permanent-delete fallback. Captures use
+their existing delete command. Private Library derivatives are removed only
+after a successful move once the thumbnail and conversion caches land.
+
 ## Open issues
 
 - **O1. Hyprland is unchecked (R11).** `pinakin shot` has been checked on niri only. The user will check Hyprland after setting up dual boot, around 2026-12-18 to 2026-12-19. Each milestone also needs COSMIC.

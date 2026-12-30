@@ -163,6 +163,12 @@ pub async fn thumbnail(app: AppHandle, path: PathBuf) -> Result<PathBuf> {
     .await
 }
 
+/// A Library file belongs to the user. Send it to the desktop Trash.
+#[tauri::command]
+pub async fn library_trash(app: AppHandle, path: PathBuf) -> Result<()> {
+    blocking(move || pinakin_app::library::trash_file(&path, &config(&app.state::<AppState>())?)).await
+}
+
 #[tauri::command]
 pub async fn delete_capture(app: AppHandle, path: PathBuf) -> Result<()> {
     blocking(move || {
