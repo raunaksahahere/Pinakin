@@ -82,11 +82,12 @@ version, since a tag can't be moved once its release is published.
 
 Also check which Fedora releases are supported, at
 <https://bodhi.fedoraproject.org/releases/?state=current>. If it has
-changed, update the list in four places: the matrix in
+changed, update the list in five places: the matrix in
 `.github/workflows/packages.yml`, the list at the top of
 `packaging/release/assemble.sh`, the table in [install.md](install.md),
-and the install commands in the README. The same goes for a new Ubuntu LTS
-or Debian stable.
+the install commands in the README, and the website's distro picker in
+`website/lib/distros.ts`. The same goes for a new Ubuntu LTS or Debian
+stable.
 
 ## 2. Check
 

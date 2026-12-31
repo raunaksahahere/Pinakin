@@ -812,6 +812,20 @@ PATCH for fixes only, MINOR for features and for anything users have to change a
 **Save and Copy** send the same data through `draw_on`.
 
 **Text stays editable** as long as the drawing is open; a saved picture has pixels only.
+## The website (2026-12-30)
+
+### D124. A website with the downloads and three pages of docs, in Next.js
+The user asked for a website where people can download Pinakin and share it, with detailed docs, and then for it in Next.js rather than Python, with only a few pages. It's a Next.js site in `website/`, exported as static files and published on GitHub Pages by the Website workflow, on each push to `main` that changes the docs or the site. Pinakin has no server, so neither does the site. Its npm packages are the site's own: building the app still needs only Cargo (D61).
+
+**Pages.** The home page, and three docs pages made at build time from the Markdown in `docs/`: Install (`install.md`), Use Pinakin (`usage.md`, then `compositors.md`) and AI agents (`mcp.md`, then `privacy.md`). So the docs are still written in one place, and read the same on GitHub. The files for contributors and maintainers (CONTRIBUTING, releasing, the release checklist, the apt repository and this one) get no page: links to them go to GitHub, as do links to files outside `docs/`. Every page has the sidebar, search (Ctrl+K, over an index made at build time), "On this page", "Edit on GitHub", and Previous and Next.
+
+**The look** is the app's: a dark sidebar with a brand block in the accent colour, a white reading column, a dark theme that follows the system, and the showcase video's fonts (Space Grotesk, Inter, JetBrains Mono, cut down to Latin, served with the site under the OFL). The home page shows the showcase GIF, not the video: it plays by itself, like the README's. Readers who ask for reduced motion get a still and a play button. Four stills cut from the video are kept in `website/public/img/`, so they show the current app even before a new video reaches `main`.
+
+**Downloads.** The home page has a distro picker with each package's command and link. The version comes from `Cargo.toml` at build time, so a release changes nothing here; its links work once the release is published, as the README's do. The address follows the choice (`#arch`), so a link can open the page on one distro.
+
+**Sharing** is plain links to each site's share page, Copy link and, where the browser has one, the system's share sheet. The site loads nothing from other sites and has no analytics or cookies: Pinakin promises no telemetry, and its site shouldn't track either. The workflow turns off Next.js's own telemetry for the build.
+
+**Checks.** The build stops at a link between the docs to a page or heading that doesn't exist, so such a link fails the pull request. The site is left out of the source tarballs, like `media/`.
 
 ## Open issues
 
