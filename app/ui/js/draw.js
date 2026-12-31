@@ -284,7 +284,8 @@ export function openDrawing({ stage, toolsHost, img, path, onSaved, onEnd }) {
     } else {
       const stroke = { tool, color: COLORS[tool][pick[tool]][1], width: WIDTHS[tool][size[tool]] * thickness, points: [p] };
       live = { kind: 'stroke', stroke };
-      paintWet();
+      // An arrow has no second endpoint until the pointer moves.
+      if (tool !== 'arrow') paintWet();
     }
     e.preventDefault();
     try {
