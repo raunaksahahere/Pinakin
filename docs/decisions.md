@@ -71,7 +71,8 @@ After 30 s, the daemon calls `Request.Close` on the pending request, so the port
 - **Keys:** they follow the README example: `[output] screenshot_dir, video_dir, screenshot_format`, `[recording] fps`, `[privacy] private_mode, agent_approval, audit_log_days`, and a `[hotkeys]` table of strings kept for reference.
 - **Values:** `agent_approval` takes `always`, `ask-once` (the default, per R3) or `never`, as the README lists them. Folders must be absolute or start with `~/`.
 - **Missing or unknown keys:** a missing file means all defaults. Unknown keys are ignored. In particular, `[recording] container` waits on open decision 3.
-- **Reloading:** the daemon reads the file again for each request. This meets "the daemon reloads on change" (5.5) with no file watcher. If the file is invalid, the request fails with `config_invalid`. There is no fallback to the last good config, so a mistake shows up at once.
+- **Reloading:** the daemon reads the file again for each request. This meets "the daemon reloads on change" (5.5) with no file watcher. If the file is invalid, the request fails with `config_invalid`, and the message gives the line and column. There is no fallback to the last good config, so a mistake shows up at once.
+- **Checking:** `pinakin config check` reads the file the same way, without the daemon. Without a file it says `ok`, and that the defaults apply. It doesn't report unknown keys, because they are allowed.
 - **Placement:** the config code is in `core`, so the UI can use it in M6.
 - **Scope:** M2 only *uses* `screenshot_dir` and `screenshot_format`. The other settings are parsed and validated now and used by their own milestones.
 
