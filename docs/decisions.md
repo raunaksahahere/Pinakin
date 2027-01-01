@@ -683,7 +683,7 @@ The user wants Pinakin on Windows and macOS too, Windows first. Nobody here has 
 
 **Linux is unchanged.** The portal, Wayland, PipeWire and GStreamer code is the same, and Linux-only. Its crates (`zbus`, `wayland-client`, `wayland-protocols`, `futures-util`, the `gstreamer` crates, and core's `serde_json`) moved to `[target.'cfg(target_os = "linux")'.dependencies]` sections. So Windows and macOS build without D-Bus, Wayland or GStreamer. Other Unix systems, such as FreeBSD, count as "elsewhere" too.
 
-**Capture elsewhere fails cleanly.** Screenshots, selections, recordings, listing displays and extracting frames fail with the new error code `unsupported_platform` ("taking screenshots is not supported on windows yet…"). Everything else works there: the config, the capture list, private mode, status, the audit log, the MCP server and the CLI.
+**Capture elsewhere fails cleanly.** Screenshots, selections, recordings, listing displays and extracting frames fail with the new error code `unsupported_platform` ("taking screenshots is not supported on windows yet…"). Everything else works there: the config, the capture list, private mode, status, the audit log, the MCP server and the CLI. *Windows lists its displays since D125.*
 
 **The seam.** `pinakin_core::Desktop` is the session a capture goes through: on Linux, the session bus. `take_screenshot`, `freeze` and the approval prompt take a `Desktop` instead of a `zbus::Connection`. Elsewhere `Desktop::connect` fails with `unsupported_platform`. A Windows backend makes it succeed and fills in the capture. Modules that exist only on Linux (`portal`, `screencast`, `recorder`) are left out elsewhere, and `displays` has a stub in `crates/core/src/unsupported/`. There is no backend trait yet: with only one real backend, it would be drawn from Linux alone. The first Windows backend should shape it.
 
@@ -881,6 +881,30 @@ The CLI and the MCP server show the code as it is. The app is Linux-only for now
 **No security descriptor for the daemon's own pipe.** #94 suggested limiting that pipe to the current user. It wouldn't help with O25, where someone else creates the pipe. On our own pipe, the default permissions already give other users read access only (read back on Windows 11), so they can't send a request or add an instance of their own. All it would stop is an idle connection, for a hand-built descriptor and three more `unsafe` calls.
 
 **Checked** on Windows 11 (build 26300), without administrator rights. In the tests, `\\.\pipe\ntsvcs` is refused; the Service Control Manager serves it as LocalSystem. By hand, a process that nobody may open served the daemon's pipe name: `status`, `shot`, `toggle`, `private on` and an MCP tool call all gave `daemon_untrusted`, sent it 0 bytes and started no daemon. Not checked: a real second account, and a daemon started as administrator.
+
+## Monitors on Windows (2026-12-28)
+
+### D125. How Windows monitors are named and measured
+On Windows, `displays::query` is in `crates/core/src/windows/displays.rs`. `EnumDisplayMonitors` lists the monitors, `GetMonitorInfoW` gives each one's name and place, and `GetDpiForMonitor` its dpi. macOS keeps the stub (D113).
+
+**The crate** is `windows-sys` 0.61.2. tokio already brings it in, so there is nothing new to download. #93 suggested `windows`, but these are a few plain C calls that don't need its wrappers.
+
+**Names.** `DISPLAY1`, from Windows' `\\.\DISPLAY1`. No two monitors share a name, but Microsoft doesn't promise that a monitor keeps its number, for example after it was unplugged or the driver restarted. So a name is good for the next request, not for a config file. The model name wouldn't be better: two monitors of the same model have the same one.
+
+**Logical coordinates.** Windows lays out the desktop in physical pixels, and each monitor has its own scale: its dpi divided by 96. Position and size are the physical ones divided by that scale, each rounded. So 2560×1600 at 125 percent is 2048×1280 with scale 1.25.
+- With one scale everywhere, two monitors side by side still touch. If their tops are level, a crop of one is exact when both have the same size, and at most one pixel off otherwise. A unit test goes through every pair of five common sizes at 100 to 225 percent. If the tops are not level, a crop can be one pixel off for equal sizes too, and two pixels at 225 percent for different ones (calculated). With three in a row, neighbours can overlap or leave a gap of one logical pixel, and a crop can be up to 3 pixels off (calculated for the same sizes).
+- Rounding the edges instead would keep three monitors together. But the second of two 2560×1440 monitors at 150 percent would then be cropped to 2559 pixels, and two equal monitors are more common.
+- With different scales, a second monitor sits at its physical position divided by its *own* scale, not by the primary's. So on paper the two can leave a gap or overlap. A 1920×1080 monitor at 100 percent to the right of a 2560×1600 one at 125 percent is listed at 2560,0, although the first one ends at 2048. A 2560×1440 one at 150 percent to the right of a 1920×1080 one at 100 percent is listed at 1280,0, inside the first one. Position times own scale gives the real place back. Screenshots of a display or a region are refused there anyway (O3).
+
+**The thread's DPI setting.** `pinakin.exe` doesn't tell Windows that it handles scaling, so Windows gives it scaled numbers: 2048×1280 and 96 dpi for the monitor above, which would be listed with scale 1.0. During the calls the thread is therefore set to `DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2` (Windows 10 version 1703 or later), and then set back, because tokio uses it again. A manifest would do the same for the whole program, but not for the tests or anything else that uses this crate.
+
+Microsoft's page on `GetDpiForMonitor` says that a per-monitor aware program gets the real value, but also that a per-monitor aware thread should ask `GetDpiForWindow` instead. There is no window here. With the thread set as above it gave the right 120 dpi.
+
+**Order.** The primary monitor is first. It is always at 0,0. The others follow by x, then y.
+
+**When something fails.** If a monitor is gone before Windows is asked about it, the whole list fails with `no_display`. Leaving it out would make the desktop look smaller than it is, and a crop could show another monitor. If only the dpi is unknown, the size stays in pixels and the scale is 0, so scoped screenshots are refused, as on Linux. No monitors at all is `no_display` too.
+
+**Checked** on Windows 11 26H2 (build 26300) with one 2560×1600 monitor at 125 percent: `list_displays` through `pinakin mcp` gave `DISPLAY1` at 0,0 with 2048×1280 and scale 1.25. Not checked: two monitors, different scales, plugging one in or out, and Remote Desktop.
 
 ## Open issues
 
