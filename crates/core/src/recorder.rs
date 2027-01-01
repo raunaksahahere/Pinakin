@@ -38,7 +38,7 @@ use crate::geometry::{self, Crop};
 /// Encoders in order of preference: VA-API hardware first, then x264, then
 /// Cisco's OpenH264, which some distros ship when they leave out x264
 /// (5.2, D88). The VA-API encoders named here drive the first GPU only; those
-/// of other GPUs come right after them (see [`encoder_candidates`]).
+/// of other GPUs come right after them (see `encoder_candidates`).
 pub const ENCODERS: [&str; 4] = ["vah264enc", "vah264lpenc", "x264enc", "openh264enc"];
 
 /// How long the pipeline gets to write the end of the file after EOS.
