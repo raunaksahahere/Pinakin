@@ -5,18 +5,9 @@
 use std::path::{Component, Path, PathBuf};
 
 use pinakin_core::Config;
+use pinakin_library::kind_of;
 
 use crate::error::{Result, UiError};
-
-/// The file extensions, in any case, that count as a photo or a video.
-const EXTENSIONS: [&str; 4] = ["png", "jpg", "jpeg", "mp4"];
-
-/// Goes by the name only: the file isn't opened.
-fn is_photo_or_video(path: &Path) -> bool {
-    path.extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| EXTENSIONS.iter().any(|known| e.eq_ignore_ascii_case(known)))
-}
 
 /// `path` with links resolved, if it is then a photo or video inside one of
 /// the Library folders. Act on the path returned, not on `path`.
@@ -37,7 +28,7 @@ pub fn library_file(path: &Path, config: &Config) -> Result<PathBuf> {
         .iter()
         .filter_map(|d| d.canonicalize().ok())
         .any(|d| d.is_dir() && real.starts_with(d));
-    if inside && real.is_file() && is_photo_or_video(&real) { Ok(real) } else { Err(refuse()) }
+    if inside && real.is_file() && kind_of(&real).is_some() { Ok(real) } else { Err(refuse()) }
 }
 
 /// Move a photo or video to the desktop Trash. A failed move leaves the file

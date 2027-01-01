@@ -41,10 +41,13 @@ cargo run -p pinakin-cli -- daemon --verbose
 cargo run -p pinakin-app        # the desktop app (needs WebKitGTK)
 cargo test --workspace          # everything, including the app
 cargo clippy --workspace --all-targets -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps   # CI runs this too
 cargo fmt --all                 # format; settings in rustfmt.toml
 ```
 
 CI runs `cargo fmt --all --check`, the clippy line above and `cargo test --workspace` on every pull request, on Ubuntu 24.04. It also uploads test builds of the `pinakin` CLI for Windows and macOS. These builds are unsigned test builds, not releases. Download them from the workflow run's artifacts if you want to try Pinakin on those systems. On macOS, run `chmod +x pinakin` after you download the build. Screen capture is not supported on Windows or macOS yet; those commands return `unsupported_platform`.
+
+A new crate needs a licence that `deny.toml` allows. CI checks that and known security advisories with [cargo-deny](https://embarkstudios.github.io/cargo-deny/); to run it yourself, `cargo install --locked cargo-deny` and `cargo deny check`. The policy is in [decisions.md](decisions.md), D135.
 
 ### Packages
 
@@ -62,7 +65,7 @@ To build from the tarball of the last commit, as CI does, run `packaging/make-so
 
 The install test can't check screen capture: a container has no compositor. Capture is checked by hand, with [release-checklist.md](release-checklist.md).
 
-The app isn't in the default build, so `cargo build` works without WebKitGTK. It needs Rust 1.92 or later; the other crates need 1.89.
+The app isn't in the default build, so `cargo build` works without WebKitGTK. Everything needs Rust 1.92 or later.
 
 When the app runs, it starts the daemon from the `pinakin` binary next to it. Build both (`cargo build -p pinakin-cli -p pinakin-app`) so the window and the daemon match.
 
@@ -84,6 +87,7 @@ npm run serve    # at http://127.0.0.1:8000
 ```
 crates/core     capture, portals, encoding, paths (Linux-only parts are cfg-gated; stubs in src/unsupported/)
 crates/daemon   state, IPC server (transport.rs: socket or Windows named pipe), consent, audit log
+crates/library  finds the photos and videos of the Library
 crates/mcp      MCP server and its tools
 crates/cli      the pinakin command
 app/src-tauri   the desktop app's Rust side (commands, tray, live updates)
@@ -104,7 +108,7 @@ Everything goes through the daemon, which owns the portal sessions and recording
 2. **Write tests with the code.** Unit tests go next to the code. Integration tests go in `crates/daemon/tests/` and `crates/mcp/tests/`. Use the mocked portal, so tests don't need a real session. The mock needs `dbus-daemon`, so those tests run on Linux only. `crates/daemon/tests/ipc.rs` runs on every system.
 3. **Record choices.** If the plan is unclear and you have to pick, use the simplest option that works, and add an entry to `docs/decisions.md`.
 4. **Check on a real session** when you change capture, recording, portals, the tray or keybinds. Say in the pull request which distro and compositor you used.
-5. **Run the checks.** Run `cargo fmt --all`, `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` before you push. CI runs them too. On Windows or macOS, leave out `--workspace`: the app builds on Linux only for now.
+5. **Run the checks.** Run `cargo fmt --all`, `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` before you push, and the `cargo doc` line above if you changed doc comments. CI runs them all. On Windows or macOS, leave out `--workspace`: the app builds on Linux only for now.
 
 ### Rules that keep Pinakin trustworthy
 

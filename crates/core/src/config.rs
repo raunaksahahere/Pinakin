@@ -348,3 +348,17 @@ audit_log_days = 7
         assert_eq!(ImageFormat::Jpeg.extension(), "jpg");
     }
 }
+
+#[cfg(all(test, target_os = "macos"))]
+mod macos_tests {
+    use super::*;
+
+    #[test]
+    fn config_is_in_application_support() {
+        let home = dirs::home_dir().unwrap();
+        assert_eq!(
+            Config::default_path().unwrap(),
+            home.join("Library/Application Support/pinakin/config.toml")
+        );
+    }
+}

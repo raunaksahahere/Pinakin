@@ -44,11 +44,13 @@ or sandbox without access to your session, or on another machine.
 
 The Library is for the photos and videos already on your computer. It has no
 page yet: so far Pinakin has only the check that decides which files the
-Library may use.
+Library may use, and the scanner that lists them.
 
 - **What it may read:** `.png`, `.jpg`, `.jpeg` and `.mp4` files in the
   folders of `[library] folders` and their subfolders. The type is taken from
-  the file's name.
+  the file's name. Listing them reads names, sizes and modification times,
+  and opens no file. Hidden folders, `node_modules`, `target` and symbolic
+  links are left out of the list.
 - **The folder list is the control.** Without the setting it holds your
   Pictures, Videos and Downloads folders ([usage.md](usage.md#library-folders)).
   `folders = []` turns the Library off.
