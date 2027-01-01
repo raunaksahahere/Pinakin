@@ -195,3 +195,16 @@ mod tests {
         }
     }
 }
+
+#[cfg(all(test, target_os = "macos"))]
+mod macos_tests {
+    use super::*;
+
+    #[test]
+    fn folders_are_in_the_macos_places() {
+        let home = dirs::home_dir().unwrap();
+        assert_eq!(state_dir().unwrap(), home.join("Library/Application Support/pinakin"));
+        assert_eq!(default_screenshot_dir().unwrap(), home.join("Pictures/Pinakin"));
+        assert_eq!(default_video_dir().unwrap(), home.join("Movies/Pinakin"));
+    }
+}
