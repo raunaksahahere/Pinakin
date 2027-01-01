@@ -148,6 +148,29 @@ async fn the_daemon_answers_over_its_channel() {
     task.await.unwrap();
 }
 
+/// Someone else's pipe: nothing is sent, and no daemon is started (D146).
+#[cfg(windows)]
+#[tokio::test]
+async fn a_pipe_of_another_user_is_refused() {
+    use tokio::net::windows::named_pipe::ServerOptions;
+
+    // The Service Control Manager serves this one as LocalSystem, on every
+    // Windows. Opening and closing it is harmless.
+    let system = PathBuf::from(r"\\.\pipe\ntsvcs");
+    // This one can't be opened for writing, like another user's pipe with
+    // default permissions.
+    let tmp = tempfile::tempdir().unwrap();
+    let closed = pinakin_daemon::socket_path(tmp.path());
+    let _server = ServerOptions::new().access_inbound(false).create(&closed).unwrap();
+
+    for pipe in [system, closed] {
+        let spawn = || panic!("started a daemon for {}", pipe.display());
+        let e = client::call_or_start(&pipe, &Request::Status, spawn, TIMEOUT).await.unwrap_err();
+        assert!(matches!(e, ClientError::Untrusted(_)), "{}: {e:?}", pipe.display());
+        assert_eq!(e.code(), "daemon_untrusted");
+    }
+}
+
 /// Without a capture backend, capture fails cleanly and the daemon stays up.
 #[cfg(not(target_os = "linux"))]
 #[tokio::test(flavor = "multi_thread")]

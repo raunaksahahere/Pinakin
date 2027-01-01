@@ -44,3 +44,5 @@ rmcp = { version = "3.16", default-features = false, features = ["server", "clie
 schemars = "1"
 base64 = "0.23"
 toml_edit = "0.25"
+# Win32 calls, at the version tokio uses (D146).
+windows-sys = { version = "0.61", features = ["Win32_Security", "Win32_System_Pipes", "Win32_System_Threading"] }

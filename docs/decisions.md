@@ -29,7 +29,7 @@ After saving, Pinakin deletes the image the portal wrote for that request, and o
 ### D9. Errors carry a stable code
 Every error has a machine-readable code, and the CLI prints `pinakin: error [code]: message`. The codes so far are:
 
-`no_session_bus`, `portal_unavailable`, `portal_cancelled`, `portal_denied`, `portal_timeout`, `portal_protocol`, `unsupported_uri`, `no_display`, `invalid_region`, `invalid_request`, `config_invalid`, `image_error`, `no_output_dir`, `io`, `daemon_unavailable`, `daemon_protocol`, `daemon_start`, `internal`. Later milestones added more, among them `private_mode`, `scope_denied`, `agent_not_allowed`, `encoder_unavailable` and `selection_gone` (D98).
+`no_session_bus`, `portal_unavailable`, `portal_cancelled`, `portal_denied`, `portal_timeout`, `portal_protocol`, `unsupported_uri`, `no_display`, `invalid_region`, `invalid_request`, `config_invalid`, `image_error`, `no_output_dir`, `io`, `daemon_unavailable`, `daemon_protocol`, `daemon_start`, `internal`. Later milestones added more, among them `private_mode`, `scope_denied`, `agent_not_allowed`, `encoder_unavailable`, `selection_gone` (D98) and `daemon_untrusted` (D146).
 
 ### D10. Logging goes to stderr, with `--verbose` raising the level to debug
 A process run by systemd has its stderr routed to the journal. `RUST_LOG` overrides the level. Also see open issue O2.
@@ -718,7 +718,7 @@ The user wants Pinakin on Windows and macOS too, Windows first. Nobody here has 
 - Capture, recording and the approval prompt on Windows and macOS.
 - Packaging for Windows and macOS.
 - The desktop app, which stays Linux-only while its UI is reworked.
-- O25: checking who serves the pipe.
+- O25: checking who serves the pipe. *Done in D146.*
 
 ## Showcase video (asked for on 2026-12-25)
 
@@ -863,6 +863,25 @@ The user asked for a website where people can download Pinakin and share it, wit
 
 **Problems** (a folder that can't be read, or isn't there) are collected with their paths, and the scan goes on.
 
+## The daemon's pipe on Windows (2026-12-27)
+
+### D146. A Windows client checks who serves the pipe (closes O25)
+Pipe names are global on Windows, so another user on the PC can create the daemon's pipe before the daemon does. Right after a client opens the pipe, and before it sends anything, it now checks that the process serving it runs as the same user. The check is in the Windows `connect` in `crates/daemon/src/transport.rs`, the only place that opens the pipe, so every client goes through it.
+
+**How it works.** `GetNamedPipeServerProcessId` names the process that created the pipe. The client opens that process (`PROCESS_QUERY_LIMITED_INFORMATION`) and its token (`TOKEN_QUERY`), and reads the user from it (`GetTokenInformation` with `TokenUser`). It does the same for itself, and compares the two with `EqualSid`. The calls come from `windows-sys` 0.61.2, which tokio already brings in.
+
+**When it fails.** If the users differ, or any step fails, the client sends nothing and returns the new error code `daemon_untrusted`. The message names the process. This doesn't count as "not running", so no client starts a daemon because of it. Without administrator rights, Windows doesn't let you open another user's process, so the step that fails is usually `OpenProcess`. A pipe that can't be opened at all ("access denied") gets the same code. That happens with another user's pipe that has default permissions, and with a daemon started as administrator when the client wasn't.
+
+The CLI and the MCP server show the code as it is. The app is Linux-only for now: its requests pass the code on, but its status shows every daemon it can't talk to as stopped. A Windows app should tell these two apart.
+
+**A reused pid doesn't fool it.** The pid is that of the pipe's creator, even when the creator has handed its end to another process and exited. On Windows 11 the pipe holds on to the creator until that end is closed: the exited process can still be opened and its user read, so its pid isn't free for another process (tried by hand; Microsoft doesn't document it). If that end closes between two steps, nobody is left to read a request.
+
+**What it doesn't cover.** Any program running as you passes, as on Linux ([privacy.md](privacy.md)). The other process also sees that you connected, but it can't act as you: tokio opens the pipe with `SECURITY_IDENTIFICATION`.
+
+**No security descriptor for the daemon's own pipe.** #94 suggested limiting that pipe to the current user. It wouldn't help with O25, where someone else creates the pipe. On our own pipe, the default permissions already give other users read access only (read back on Windows 11), so they can't send a request or add an instance of their own. All it would stop is an idle connection, for a hand-built descriptor and three more `unsafe` calls.
+
+**Checked** on Windows 11 (build 26300), without administrator rights. In the tests, `\\.\pipe\ntsvcs` is refused; the Service Control Manager serves it as LocalSystem. By hand, a process that nobody may open served the daemon's pipe name: `status`, `shot`, `toggle`, `private on` and an MCP tool call all gave `daemon_untrusted`, sent it 0 bytes and started no daemon. Not checked: a real second account, and a daemon started as administrator.
+
 ## Open issues
 
 - **O1. Hyprland is unchecked (R11).** `pinakin shot` has been checked on niri only. The user will check Hyprland after setting up dual boot, around 2026-12-18 to 2026-12-19. Each milestone also needs COSMIC.
@@ -889,7 +908,7 @@ The user asked for a website where people can download Pinakin and share it, wit
 - **O14. The Figma mock has one stale screen.** In "Home · light", the capture tiles still use dark colors. The app is right; only the mock needs fixing once the Figma plan allows edits.
 - **O23.** *Closed by D107.*
 - **O24. The release workflow hasn't run on a tag.** Dry runs cover everything up to the release files (D100), but the `attest` and `release` jobs run only on a tag, so they first run on the first real one. Check the draft before publishing it (`docs/releasing.md`).
-- **O25. A Windows client trusts whoever serves the pipe name.** Another user could create `\\.\pipe\pinakin-…` before the daemon starts. The daemon then fails to start, which is loud. But clients would send their requests to the impostor and trust its replies. Before Windows capture ships, the client must check that the pipe's server runs as the same user: `GetNamedPipeServerProcessId`, then that process's token. Until then nothing on Windows can capture, so the impostor learns little.
+- **O25.** *Closed by D146.* Before a Windows client sends anything, it checks that the pipe's server runs as the same user: `GetNamedPipeServerProcessId`, then that process's token.
 - **O26. Windows and macOS are untested on real machines (D113).** CI builds them and runs the portable tests. One question is open: whether a daemon started by an MCP host inside a Windows job object stops when the host closes the job.
 
 ## Manual M3 check
