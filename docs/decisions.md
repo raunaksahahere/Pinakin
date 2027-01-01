@@ -577,7 +577,7 @@ On Fedora 44 with niri, with one 1920×1080 monitor at scale 1, on 2026-12-23, a
 ### D102. One tarball, and one package per distro release, named for it
 **The source tarball.** `packaging/make-source.sh` makes `pinakin-VERSION.tar.gz` with `git archive HEAD | gzip -9n`, so the same commit always gives the same bytes (two runs on 653b65a gave the same sha256). Every package in CI and in a release is built from it: `build-package.sh KIND OUTDIR SOURCEDIR` unpacks it and builds there, and the rpm's spec comes from inside it. So the release's tarball is exactly what the packages were built from. Without a SOURCEDIR, `build-package.sh` tars the working tree instead, for local builds with uncommitted changes.
 
-**The releases.** One package per release, each built in a clean container of that release and install-tested in another (`packages.yml`, one job each):
+**The releases.** One package per release, each built in a clean container of that release and install-tested in another (`packages.yml`, one job each). *Since D128, also one for arm64, except for Arch.*
 
 | Release | Image | File (0.1.0) |
 | --- | --- | --- |
@@ -634,6 +634,17 @@ The AUR has no `pinakin`, `pinakin-bin` or `pinakin-git`, and Arch's repositorie
 ### D110. A signed apt repository: proposed, not built
 `docs/apt-repository.md` proposes one suite per Debian and Ubuntu release, made with reprepro, signed with a key used only for it, hosted as static files, and added by users as a deb822 `.sources` file whose `Signed-By` points into `/etc/apt/keyrings/`. All three releases package reprepro and have `/etc/apt/keyrings`. Nothing is built.
 
+### D128. arm64 packages, built on arm64 runners
+Every release but Arch has a second row in `packages.yml`. Its name ends in `-arm64` (job `fedora-44-arm64`, artifact `pkg-fedora-44-arm64`), and it runs on `ubuntu-24.04-arm`, which is free for public repositories. Docker takes the arm64 variant of the same image there, so the same scripts build and install-test the package natively. The x86_64 jobs and artifacts keep their names. The new jobs run at the same time as the others and take about as long, so the workflow isn't slower: the first dry run took 12 minutes.
+
+**Names.** rpmbuild and dpkg put the architecture in the file names: `…fc44.aarch64.rpm`, `…+deb13_arm64.deb`. `assemble.sh` has the arm64 packages in its list, so it fails when one is missing or an x86_64 package is in its place.
+
+**Arch has none.** `archlinux:latest` is x86_64 only; the other seven images have an arm64 variant (`docker buildx imagetools inspect`, 2026-12-28). Arch Linux ARM is a separate distro with its own repositories, so the PKGBUILD keeps `arch=('x86_64')` until someone has built it there.
+
+**One README command for both.** The README's commands use `$(uname -m)` for an rpm and `$(dpkg --print-architecture)` for a .deb. Seven more commands would make it long again (D111), and their links would be dead until the release after 0.2.0. The release notes are filled in from the real file names, so they have a command for each file.
+
+COPR (D108) and the apt proposal (D110) stay x86_64 only, as neither is set up. The arm64 packages have run in containers only, and nobody has captured with one yet.
+
 ## A shorter README (asked for on 2026-12-24)
 
 ### D111. The README is for setting up; the details live in docs/
@@ -645,7 +656,7 @@ The README now holds only what a new user needs:
 - a privacy summary and the known limits;
 - removing Pinakin, building from source, contributing and the licence.
 
-It went from 304 lines to about 150. Each distro's install command is the one from the release notes, in a collapsed block, so readers see only their own. The rest moved, word for word where it could:
+It went from 304 lines to about 150. Each distro's install command is the one from the release notes, in a collapsed block, so readers see only their own. *Since D128, one command serves both architectures.* The rest moved, word for word where it could:
 
 | What | Now in |
 | --- | --- |

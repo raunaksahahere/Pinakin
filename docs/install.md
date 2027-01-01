@@ -8,18 +8,29 @@ depends on your compositor (see [compositors.md](compositors.md)).
 ## From a package
 
 Each [release](https://github.com/youngoat911/pinakin/releases) has a
-package for each distro below, for x86_64, built and install-tested on
-that release. They install `pinakin`, `pinakin-app`, the menu entry, the
+package for each distro below, for x86_64 and arm64, built and install-tested
+on that release. They install `pinakin`, `pinakin-app`, the menu entry, the
 icons, a systemd user unit for the daemon, the example configs in
 `/usr/share/pinakin/examples/`, and the licences. They never bundle
 GStreamer or an encoder: those come from your distro.
+
+To see which one you need, run `uname -m`. It says `x86_64`, or `aarch64` on
+arm64. An arm64 package has the same name as the one in the table, but with
+`aarch64` instead of `x86_64`, or `arm64` instead of `amd64` for a .deb.
+arm64 packages start with the release after 0.2.0. They are tested in
+containers only: nobody has captured with one yet.
+
+Arch, CachyOS and EndeavourOS have no arm64 package. Each package is built
+and tested in its distro's container image, and Arch's is x86_64 only. On
+Arch Linux ARM you can try to build Pinakin [from source](#from-source),
+which is untested there.
 
 The release notes have these commands with the full download link; the
 file names below are those of 0.2.0. Download the file first, or give dnf
 or zypper the link instead of `./FILE`. pacman needs the file: given a
 link, it also looks for a signature, which these packages don't have yet.
 
-| Distro | Package | Install | Remove |
+| Distro | Package (x86_64) | Install | Remove |
 | --- | --- | --- | --- |
 | Fedora 44 | `pinakin-0.2.0-1.fc44.x86_64.rpm` | `sudo dnf install ./FILE` | `sudo dnf remove pinakin` |
 | Fedora 45 | `pinakin-0.2.0-1.fc45.x86_64.rpm` | `sudo dnf install ./FILE` | `sudo dnf remove pinakin` |

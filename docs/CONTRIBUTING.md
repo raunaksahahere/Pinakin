@@ -51,7 +51,7 @@ A new crate needs a licence that `deny.toml` allows. CI checks that and known se
 
 ### Packages
 
-CI also makes the source tarball, builds every package from it (an rpm for each Fedora and openSUSE release, the Arch package, and a .deb for each Debian and Ubuntu release), and installs each one in a clean container of the release it is for. You can run the same scripts with podman (or docker). Without a third argument, `build-package.sh` builds from your working tree, uncommitted changes included:
+CI also makes the source tarball, builds every package from it (an rpm for each Fedora and openSUSE release, the Arch package, and a .deb for each Debian and Ubuntu release), and installs each one in a clean container of the release it is for. It does the same on arm64, except for Arch, whose image is x86_64 only. You can run the same scripts with podman (or docker). Without a third argument, `build-package.sh` builds from your working tree, uncommitted changes included:
 
 ```sh
 mkdir -p dist
