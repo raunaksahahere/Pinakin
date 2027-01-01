@@ -10,6 +10,8 @@ pinakin daemon      # run the background service
 pinakin mcp         # run the MCP server for agents
 pinakin list        # list recent screenshots and recordings
 pinakin status      # show daemon and recording state
+pinakin config path   # print where the config file is
+pinakin config check  # check the config file for mistakes
 ```
 
 `shot` and `toggle` take `--display NAME` or `--region X,Y,W,H` (compositor coordinates). `toggle` also takes `--fps N` (1 to 120). Without `--display` or `--region`, `toggle` records the monitor you choose in the portal dialog. After the first time, Pinakin remembers your choice and skips the dialog. Recordings are saved as MP4 (H.264) in `~/Videos/Pinakin/`.
@@ -98,6 +100,14 @@ audit_log_days     = 30           # 0 keeps the audit log forever
 ```
 
 The daemon reads the file on every request, so changes apply without a restart. Private mode itself is switched at runtime with `pinakin private`. What each privacy setting does: [privacy.md](privacy.md).
+
+After editing the file by hand, run `pinakin config check`. It prints `ok`. If something is wrong, it says what and where, and exits with 1:
+
+```
+pinakin: error [config_invalid]: invalid config file /home/you/.config/pinakin/config.toml: line 8, column 13: fps must be between 1 and 120, got 0
+```
+
+A misspelled setting isn't reported, because Pinakin ignores settings it doesn't know. `pinakin config path` prints where the file is, or would be if you don't have one yet.
 
 ### Library folders
 

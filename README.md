@@ -8,13 +8,13 @@ Screenshots and screen recording for Linux on Wayland, written in Rust. AI agent
 
 ## Install
 
-**1. Install the package for your distro** (x86_64). Pick yours and run its command:
+**1. Install the package for your distro.** Pick yours and run its command. It picks the file for your computer: x86_64, or arm64 if `uname -m` says `aarch64`. arm64 packages start with the release after 0.2.0, and Arch has none.
 
 <details>
 <summary>Fedora 45</summary>
 
 ```sh
-sudo dnf install https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin-0.2.0-1.fc45.x86_64.rpm
+sudo dnf install https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin-0.2.0-1.fc45.$(uname -m).rpm
 ```
 </details>
 
@@ -22,7 +22,7 @@ sudo dnf install https://github.com/youngoat911/pinakin/releases/download/v0.2.0
 <summary>Fedora 44</summary>
 
 ```sh
-sudo dnf install https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin-0.2.0-1.fc44.x86_64.rpm
+sudo dnf install https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin-0.2.0-1.fc44.$(uname -m).rpm
 ```
 </details>
 
@@ -30,7 +30,7 @@ sudo dnf install https://github.com/youngoat911/pinakin/releases/download/v0.2.0
 <summary>openSUSE Tumbleweed</summary>
 
 ```sh
-sudo zypper install --allow-unsigned-rpm https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin-0.2.0-1.suse.tw.x86_64.rpm
+sudo zypper install --allow-unsigned-rpm https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin-0.2.0-1.suse.tw.$(uname -m).rpm
 ```
 </details>
 
@@ -38,12 +38,12 @@ sudo zypper install --allow-unsigned-rpm https://github.com/youngoat911/pinakin/
 <summary>openSUSE Leap 16.0</summary>
 
 ```sh
-sudo zypper install --allow-unsigned-rpm https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin-0.2.0-1.suse.lp160.x86_64.rpm
+sudo zypper install --allow-unsigned-rpm https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin-0.2.0-1.suse.lp160.$(uname -m).rpm
 ```
 </details>
 
 <details>
-<summary>Arch Linux, CachyOS, EndeavourOS</summary>
+<summary>Arch Linux, CachyOS, EndeavourOS (x86_64 only)</summary>
 
 ```sh
 curl -LO https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin-0.2.0-1-x86_64.archlinux.pkg.tar.zst && sudo pacman -U ./pinakin-0.2.0-1-x86_64.archlinux.pkg.tar.zst
@@ -54,7 +54,7 @@ curl -LO https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin
 <summary>Debian 13</summary>
 
 ```sh
-wget https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin_0.2.0-1+deb13_amd64.deb && sudo apt install ./pinakin_0.2.0-1+deb13_amd64.deb
+wget https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin_0.2.0-1+deb13_$(dpkg --print-architecture).deb && sudo apt install ./pinakin_0.2.0-1+deb13_$(dpkg --print-architecture).deb
 ```
 </details>
 
@@ -62,7 +62,7 @@ wget https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin_0.2
 <summary>Ubuntu 24.04, Pop!_OS 24.04</summary>
 
 ```sh
-wget https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin_0.2.0-1+ubuntu24.04_amd64.deb && sudo apt install ./pinakin_0.2.0-1+ubuntu24.04_amd64.deb
+wget https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin_0.2.0-1+ubuntu24.04_$(dpkg --print-architecture).deb && sudo apt install ./pinakin_0.2.0-1+ubuntu24.04_$(dpkg --print-architecture).deb
 ```
 </details>
 
@@ -70,7 +70,7 @@ wget https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin_0.2
 <summary>Ubuntu 26.04</summary>
 
 ```sh
-wget https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin_0.2.0-1+ubuntu26.04_amd64.deb && sudo apt install ./pinakin_0.2.0-1+ubuntu26.04_amd64.deb
+wget https://github.com/youngoat911/pinakin/releases/download/v0.2.0/pinakin_0.2.0-1+ubuntu26.04_$(dpkg --print-architecture).deb && sudo apt install ./pinakin_0.2.0-1+ubuntu26.04_$(dpkg --print-architecture).deb
 ```
 </details>
 
