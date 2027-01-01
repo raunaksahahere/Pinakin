@@ -82,6 +82,17 @@ npm run serve    # at http://127.0.0.1:8000
 
 `npm run dev` shows each change as you save. More in [website/README.md](../website/README.md).
 
+### Fuzzing
+
+The daemon reads requests from a socket, and nothing in them may make it panic. `fuzz/` feeds random bytes to the code that reads and parses them. It needs [cargo-fuzz](https://rust-fuzz.github.io/book/cargo-fuzz.html), nightly Rust and Linux. Run it for ten minutes or more after you change `protocol.rs` or `read_request` in `server.rs`:
+
+```sh
+cargo install --locked cargo-fuzz
+cargo +nightly fuzz run request -- -max_total_time=600 -max_len=66000
+```
+
+It starts from the requests in `fuzz/corpus/request/`; a new command needs one there. If it finds a panic, it says which file has the input. Fix it, and add the input to `crates/daemon/tests/requests.rs`.
+
 ## How the code is organized
 
 ```
@@ -93,6 +104,7 @@ crates/cli      the pinakin command
 app/src-tauri   the desktop app's Rust side (commands, tray, live updates)
 app/ui          the window: plain HTML, CSS and JS modules, with no npm or bundler
 config/         example compositor binds and portal configs
+fuzz/           random requests for the daemon (see Fuzzing above)
 docs/           the guides, decisions.md (every design choice), releasing and the release checklist
 packaging/      install.sh, the rpm spec, PKGBUILD, .deb builder, systemd unit, release scripts
 website/        the website on GitHub Pages: a Next.js site with the home page, the downloads and the docs
