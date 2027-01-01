@@ -44,11 +44,13 @@ or sandbox without access to your session, or on another machine.
 
 The Library is for the photos and videos already on your computer. It has no
 page yet: so far Pinakin has only the check that decides which files the
-Library may use.
+Library may use, and the scanner that lists them.
 
 - **What it may read:** `.png`, `.jpg`, `.jpeg`, `.heic`, `.heif`, `.tif`, `.tiff`,
   `.jxl`, `.avif` and `.mp4` files in the folders of `[library] folders` and their
-  subfolders. The type is taken from the file's name.
+  subfolders. The type is taken from the file's name. Listing them reads names,
+  sizes and modification times, and opens no file. Hidden folders,
+  `node_modules`, `target` and symbolic links are left out of the list.
 - **Converted copies.** A picture the page can't show by itself, such as a HEIC
   photo, is kept as PNG or JPEG in `~/.cache/pinakin/converted`, at most 512 MiB,
   readable only by you. Removing a folder stops Pinakin handing these out, but
