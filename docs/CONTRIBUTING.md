@@ -85,7 +85,7 @@ npm run serve    # at http://127.0.0.1:8000
 ## How the code is organized
 
 ```
-crates/core     capture, portals, encoding, paths (Linux-only parts are cfg-gated; stubs in src/unsupported/)
+crates/core     capture, portals, encoding, paths (Linux-only parts are cfg-gated; Windows parts in src/windows/, stubs in src/unsupported/)
 crates/daemon   state, IPC server (transport.rs: socket or Windows named pipe), consent, audit log
 crates/library  finds the photos and videos of the Library
 crates/mcp      MCP server and its tools
