@@ -863,6 +863,9 @@ The user asked for a website where people can download Pinakin and share it, wit
 
 **Problems** (a folder that can't be read, or isn't there) are collected with their paths, and the scan goes on.
 
+### D147. The other GPU's VA-API encoder is used too
+GStreamer names the VA-API encoders of the first render node `vah264enc` and `vah264lpenc`, and puts the node in the names of the rest (`varenderD129h264enc`). On a laptop whose first GPU can't encode H.264, such as an AMD Ryzen 5600H with a Radeon RX 6500M, Pinakin found no hardware encoder and used x264. The installed `varenderD*h264enc` and `h264lpenc` encoders are now tried after `vah264enc` and `vah264lpenc`, and before x264. Like the others, each must encode a test clip first.
+
 ## Open issues
 
 - **O1. Hyprland is unchecked (R11).** `pinakin shot` has been checked on niri only. The user will check Hyprland after setting up dual boot, around 2026-12-18 to 2026-12-19. Each milestone also needs COSMIC.
