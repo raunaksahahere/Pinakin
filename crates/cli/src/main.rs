@@ -468,3 +468,52 @@ async fn shutdown_signal() {
         _ = shutdown.recv() => {}
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use clap::CommandFactory;
+    use clap::error::ErrorKind;
+
+    use super::*;
+
+    fn error_kind(args: &[&str]) -> ErrorKind {
+        Cli::try_parse_from(args).unwrap_err().kind()
+    }
+
+    #[test]
+    fn command_definition_is_consistent() {
+        Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn region_is_parsed() {
+        let cli = Cli::try_parse_from(["pinakin", "shot", "--region", "0,0,100,100"]).unwrap();
+        let Command::Shot(args) = cli.command else {
+            panic!("expected shot");
+        };
+        assert_eq!(args.region, Some(Rect { x: 0, y: 0, width: 100, height: 100 }));
+    }
+
+    #[test]
+    fn region_with_three_values_is_refused() {
+        assert_eq!(error_kind(&["pinakin", "shot", "--region", "1,2,3"]), ErrorKind::ValueValidation);
+    }
+
+    #[test]
+    fn fps_out_of_range_is_refused() {
+        for fps in ["0", "121"] {
+            assert_eq!(error_kind(&["pinakin", "toggle", "--fps", fps]), ErrorKind::ValueValidation);
+        }
+    }
+
+    #[test]
+    fn unknown_private_state_is_refused() {
+        assert_eq!(error_kind(&["pinakin", "private", "maybe"]), ErrorKind::InvalidValue);
+    }
+
+    #[test]
+    fn display_and_region_conflict() {
+        let args = ["pinakin", "shot", "--display", "eDP-1", "--region", "0,0,100,100"];
+        assert_eq!(error_kind(&args), ErrorKind::ArgumentConflict);
+    }
+}
