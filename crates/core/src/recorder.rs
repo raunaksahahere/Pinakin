@@ -10,8 +10,8 @@
 //! With sound, a second branch feeds the same muxer (D148):
 //!
 //! ```text
-//! pulsesrc device=@DEFAULT_MONITOR@ ! queue ! audioconvert ! audiorate ! audioresample
-//!        ! opusenc ! mp4mux.
+//! pulsesrc device=@DEFAULT_MONITOR@ ! queue ! S16LE,48000,2 ! audioconvert ! audiorate
+//!        ! audioresample ! opusenc ! mp4mux.
 //! ```
 //!
 //! The portal's stream carries no sound, so it is read from PipeWire's (or
@@ -290,6 +290,39 @@ fn check_monitor(device: Option<&str>) -> Result<()> {
     Ok(())
 }
 
+/// The format asked of the sound source, so that [`push_silence`] knows it.
+fn audio_caps() -> gst::Caps {
+    gst::Caps::builder("audio/x-raw")
+        .field("format", "S16LE")
+        .field("layout", "interleaved")
+        .field("rate", 48_000i32)
+        .field("channels", 2i32)
+        .field("channel-mask", gst::Bitmask::new(0b11))
+        .build()
+}
+
+/// Puts 10 ms of silence into `pad`, a sink pad of the sound branch that is
+/// about to see EOS without ever having had a buffer. `mp4mux` writes a file
+/// that nothing can read if a track stays empty, which happens when the sound
+/// server dies, or the recording stops, before the first sound arrives.
+fn push_silence(pad: &gst::Pad) {
+    if pad.sticky_event::<gst::event::StreamStart>(0).is_none() {
+        pad.send_event(gst::event::StreamStart::new("pinakin-silence"));
+    }
+    if pad.current_caps().is_none() {
+        pad.send_event(gst::event::Caps::new(&audio_caps()));
+    }
+    if pad.sticky_event::<gst::event::Segment>(0).is_none() {
+        pad.send_event(gst::event::Segment::new(&gst::FormattedSegment::<gst::ClockTime>::new()));
+    }
+    let mut buffer = gst::Buffer::from_mut_slice(vec![0u8; 480 * 4]);
+    if let Some(b) = buffer.get_mut() {
+        b.set_pts(gst::ClockTime::ZERO);
+        b.set_duration(gst::ClockTime::from_mseconds(10));
+    }
+    let _ = pad.chain(buffer);
+}
+
 /// The sound branch, ending in Opus.
 fn make_audio(source: AudioSource) -> Result<AudioBranch> {
     let src = match source {
@@ -314,6 +347,8 @@ fn make_audio(source: AudioSource) -> Result<AudioBranch> {
     queue.set_property("max-size-buffers", 0u32);
     queue.set_property("max-size-bytes", 0u32);
     queue.set_property("max-size-time", 5 * gst::ClockTime::SECOND.nseconds());
+    let format = make("capsfilter")?;
+    format.set_property("caps", audio_caps());
     let convert = make("audioconvert")?;
     // Silence for the time before the first sound, and for any gap, so the
     // track keeps step with the picture.
@@ -324,7 +359,7 @@ fn make_audio(source: AudioSource) -> Result<AudioBranch> {
 
     let failed = || Error::RecordingFailed("building the sound branch".into());
     let bin = gst::Bin::with_name("audio");
-    let chain = [&src, &queue, &convert, &fill, &resample, &enc];
+    let chain = [&src, &queue, &format, &convert, &fill, &resample, &enc];
     bin.add_many(chain).map_err(|_| failed())?;
     gst::Element::link_many(chain).map_err(|_| failed())?;
     let out = enc.static_pad("src").ok_or_else(failed)?;
@@ -336,6 +371,24 @@ fn make_audio(source: AudioSource) -> Result<AudioBranch> {
         seen.store(true, Ordering::Relaxed);
         gst::PadProbeReturn::Ok
     });
+
+    // After the queue, so that one thread sees the sound and its end.
+    let got = AtomicBool::new(false);
+    convert.static_pad("sink").ok_or_else(failed)?.add_probe(
+        gst::PadProbeType::BUFFER | gst::PadProbeType::EVENT_DOWNSTREAM,
+        move |pad, info| {
+            match &info.data {
+                Some(gst::PadProbeData::Buffer(_)) => got.store(true, Ordering::Relaxed),
+                Some(gst::PadProbeData::Event(ev))
+                    if ev.type_() == gst::EventType::Eos && !got.swap(true, Ordering::Relaxed) =>
+                {
+                    push_silence(pad);
+                }
+                _ => {}
+            }
+            gst::PadProbeReturn::Ok
+        },
+    );
 
     let entry = queue.static_pad("sink").ok_or_else(failed)?;
     Ok(AudioBranch { bin, entry, heard })
@@ -627,6 +680,10 @@ impl Recorder {
         let audio = match audio {
             Some(source) => {
                 let branch = make_audio(source)?;
+                // A sink that waits for its first buffer holds up the start of
+                // the pipeline. A sound server that dies in that time would
+                // then leave it stuck, and the file unfinished.
+                sink.set_property("async", false);
                 pipeline.add(&branch.bin).map_err(|_| failed("adding the sound"))?;
                 branch.bin.link(&mux).map_err(|_| failed("linking the sound"))?;
                 Some(branch)
@@ -1019,6 +1076,27 @@ mod tests {
         let s = streams(&path);
         assert_eq!(s.len(), 2, "{s:?}");
         assert!(s.iter().all(|(_, _, secs)| *secs >= 1.5), "{s:?}");
+    }
+
+    /// A sound source that gives nothing before the end, because it died or
+    /// the recording was short, must not leave an unreadable file.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn no_sound_at_all_still_gives_a_playable_file() {
+        init().unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("mute.mp4");
+        let encoder = select_encoder().unwrap();
+        let recorder = Recorder::build(with_tone(path.clone(), None), encoder).unwrap();
+        let source = recorder.audio.as_ref().unwrap().bin.by_name("sound-source").unwrap();
+        // Not a single buffer gets past the source's own pad.
+        let pad = source.static_pad("src").unwrap();
+        pad.add_probe(gst::PadProbeType::BUFFER, |_, _| gst::PadProbeReturn::Drop);
+        recorder.play().unwrap();
+        recorder.run(tokio::time::sleep(Duration::from_secs(2))).await.unwrap();
+
+        let s = streams(&path);
+        assert_eq!(s.len(), 2, "{s:?}");
+        assert!((1.7..=2.3).contains(&s[0].2), "{s:?}");
     }
 
     #[test]

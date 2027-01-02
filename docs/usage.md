@@ -37,7 +37,7 @@ To have it every time, including from the app, the tray and your keybinds, set `
 
 - This is the sound of your default output: music, videos, the other people in a call. It is not your microphone.
 - It records all of that output, also when you record one monitor or a region.
-- The sound is Opus, in the same MP4 file. mpv, VLC, Firefox and Chrome play it; some other players and editors play the picture without the sound.
+- The sound is Opus, in the same MP4 file. Some players and editors don't read Opus in MP4, and play the picture without the sound.
 - If the sound can't be recorded, for example because there is no output device, the recording doesn't start and fails with `audio_unavailable`.
 - If the sound stops during a recording, for example because the sound server restarted, the picture carries on, and stopping prints a warning.
 - Recordings that an agent starts never have sound. See [privacy.md](privacy.md#sound).
