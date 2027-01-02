@@ -183,6 +183,70 @@ v26.14.0 and MCP Inspector 2.21.0 (`--cli`).
    - The daemon keeps running after the MCP client closes; stop it with
      `status` and `kill` as in step 4.
 
+## Windows (preview)
+
+The CLI, daemon and MCP server build and run on Windows, and `list_displays`
+reports monitors. Screen capture does not work on Windows yet. Tested on
+Windows 11 (Version `10.0.26300`, Build `26300`, 64-bit) with Rust `1.100.1`
+(`stable-x86_64-pc-windows-gnullvm`) and `mingw-mstorsjo-llvm-ucrt
+23.1.8-20261215` (via Scoop, without Visual Studio C++ Build Tools).
+
+1. Install Rust from [rustup](https://rustup.rs) (with the C++ build tools
+   it requests for the default MSVC toolchain, or the `gnullvm` toolchain
+   with LLVM MinGW as tested above).
+2. Clone the repository and build the CLI:
+
+   ```powershell
+   git clone https://github.com/youngoat911/pinakin.git
+   cd pinakin
+   cargo build -p pinakin-cli
+   ```
+
+3. Run the CLI from the repo folder as `target\debug\pinakin.exe`. Note that
+   `status` reports `daemon: not running` (exit code 1) until another command
+   such as `private on` starts the daemon:
+
+   ```powershell
+   target\debug\pinakin.exe status
+   target\debug\pinakin.exe private on
+   target\debug\pinakin.exe status
+   target\debug\pinakin.exe private off
+   ```
+
+4. Runtime files live under `%LOCALAPPDATA%\pinakin\run`, and the audit log
+   is appended to `%LOCALAPPDATA%\pinakin\audit.jsonl`. The daemon talks to
+   clients over a local named pipe. While the daemon is running,
+   `daemon.lock` is locked against reading by other processes on Windows
+   ([#214](https://github.com/youngoat911/pinakin/issues/214)), so
+   use `target\debug\pinakin.exe status` to get its pid (after the daemon
+   stops, `daemon.lock` is readable and contains that pid). To stop the
+   daemon, end `pinakin.exe` in Task Manager or run
+   `Stop-Process -Id <pid> -Force`.
+
+5. To connect an MCP client over stdio, point it at the full path to
+   `target\debug\pinakin.exe` with the argument `mcp` (see
+   [mcp.md](mcp.md)). For example, with Claude Code:
+
+   ```powershell
+   claude mcp add pinakin -- C:\full\path\to\pinakin.exe mcp
+   ```
+
+Current limitations on Windows:
+
+- Screen capture commands (such as `target\debug\pinakin.exe shot`) fail
+  with `unsupported_platform`.
+- There is no approval prompt on Windows yet, so agent calls that require
+  approval (such as `list_captures`) fail with `approval_unavailable` unless
+  `agent_approval = "never"` is set under `[privacy]`.
+- `list_displays` works over MCP and returns logical coordinates and DPI
+  scale.
+- When the CLI starts the daemon, the daemon currently inherits redirected
+  stdout/stderr handles, so callers that capture the CLI's output wait until
+  the daemon stops (tracked in
+  [#171](https://github.com/youngoat911/pinakin/issues/171)).
+- If a host runs Pinakin inside a Windows Job Object configured to kill
+  child processes on close, the daemon stops when that job closes.
+
 ## The daemon
 
 The daemon owns the screen capture. You don't start it yourself: the CLI,
