@@ -875,6 +875,15 @@ The user asked for a website where people can download Pinakin and share it, wit
 
 **Problems** (a folder that can't be read, or isn't there) are collected with their paths, and the scan goes on.
 
+### D140. Library thumbnails
+**File managers' thumbnails are reused** when they are right: the freedesktop.org `x-large` or `xx-large` size (the others are smaller than a tile), with `Thumb::URI` matching the resolved path, `Thumb::MTime` the file's, and `Thumb::Size` too if it is there. Reusing one skips decoding a large file. Pinakin only reads that folder: writing to it would put thumbnails where the Library's folder list no longer controls them. Such a thumbnail is used even for an image too large to decode here.
+
+**Limits.** The header is read first, and an image over 100 megapixels, or over 400 MiB once decoded, is refused. Two are made at once (captures have four turns of their own), since each may hold a whole decoded photo, and photos over 24 megapixels are decoded one at a time: a progressive JPEG of 48 megapixels needs some 450 MB. glibc's mmap threshold is fixed at 128 KiB, so freed buffers go back to the system; without that, 200 large photos peaked at about 1.3 GB instead of 0.54 GB. A cached one is returned without waiting.
+
+**Cache.** A folder of its own, `thumbs/library`, at most 256 MiB, the oldest removed first down to nine tenths. The name covers the path, size and modification time, and the permission check (D138) runs before the cache is looked at.
+
+**Orientation.** The EXIF note is applied to the thumbnail. Videos are not turned by their rotation tag, as for captures.
+
 ## The daemon's pipe on Windows (2026-12-27)
 
 ### D146. A Windows client checks who serves the pipe (closes O25)
