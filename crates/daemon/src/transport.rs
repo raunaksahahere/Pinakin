@@ -240,6 +240,16 @@ pub(crate) fn is_not_running(e: &io::Error) -> bool {
     )
 }
 
+/// Whether a failed write means that the other end is gone, as when the
+/// daemon is just stopping.
+pub(crate) fn is_gone(e: &io::Error) -> bool {
+    // Windows has three errors for this. Rust has a kind for two of them,
+    // `ERROR_BROKEN_PIPE` and `ERROR_NO_DATA` ("the pipe is being closed"),
+    // but not for `ERROR_PIPE_NOT_CONNECTED`.
+    const NOT_CONNECTED: i32 = 233;
+    e.kind() == io::ErrorKind::BrokenPipe || (cfg!(windows) && e.raw_os_error() == Some(NOT_CONNECTED))
+}
+
 /// 64-bit FNV-1a. Unlike std's hasher it is the same in every build, so the
 /// CLI and the app, built apart, name the same pipe.
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -283,6 +293,14 @@ mod tests {
         let name = name.to_str().unwrap();
         assert!(name.starts_with(r"\\.\pipe\pinakin-"), "{name}");
         assert_eq!(name.len(), r"\\.\pipe\pinakin-".len() + 16);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_pipe_without_a_server_is_gone() {
+        for (code, gone) in [(109, true), (232, true), (233, true), (5, false), (231, false)] {
+            assert_eq!(is_gone(&io::Error::from_raw_os_error(code)), gone, "{code}");
+        }
     }
 
     #[cfg(windows)]

@@ -156,7 +156,14 @@ async fn connect(socket: &Path) -> Result<ClientStream, ClientError> {
 async fn exchange(mut stream: ClientStream, request: &impl Serialize) -> Result<Response, ClientError> {
     let mut line = serde_json::to_vec(request).map_err(|e| ClientError::Protocol(e.to_string()))?;
     line.push(b'\n');
-    stream.write_all(&line).await?;
+    // The newline is the last byte, and the daemon acts on nothing without it.
+    // So if its end is gone before all of this is written, no daemon did
+    // anything, and a new one can have the request. Once all is written, a
+    // daemon may have acted on it: an error after that stays an error, so that
+    // nothing is done twice.
+    if let Err(e) = stream.write_all(&line).await {
+        return Err(if transport::is_gone(&e) { ClientError::NotRunning } else { e.into() });
+    }
 
     let mut reply = String::new();
     BufReader::new(stream).read_line(&mut reply).await?;
@@ -181,28 +188,20 @@ pub async fn call_or_start(
     spawn: impl FnOnce() -> io::Result<()>,
     wait: Duration,
 ) -> Result<Response, ClientError> {
-    let stream = match connect(socket).await {
-        Ok(stream) => stream,
-        Err(ClientError::NotRunning) => {
-            tracing::debug!("daemon not running; starting it");
-            spawn().map_err(ClientError::Spawn)?;
-            wait_for_socket(socket, wait).await?
-        }
-        Err(e) => return Err(e),
-    };
-    exchange(stream, request).await
-}
-
-async fn wait_for_socket(socket: &Path, wait: Duration) -> Result<ClientStream, ClientError> {
+    match call(socket, request).await {
+        Err(ClientError::NotRunning) => {}
+        result => return result,
+    }
+    tracing::debug!("daemon not running; starting it");
+    spawn().map_err(ClientError::Spawn)?;
     let deadline = Instant::now() + wait;
     loop {
-        match connect(socket).await {
-            Ok(stream) => return Ok(stream),
+        match call(socket, request).await {
             Err(ClientError::NotRunning) if Instant::now() < deadline => {
                 tokio::time::sleep(POLL_INTERVAL).await;
             }
             Err(ClientError::NotRunning) => return Err(ClientError::Unavailable(wait)),
-            Err(e) => return Err(e),
+            result => return result,
         }
     }
 }

@@ -71,7 +71,8 @@ After 30 s, the daemon calls `Request.Close` on the pending request, so the port
 - **Keys:** they follow the README example: `[output] screenshot_dir, video_dir, screenshot_format`, `[recording] fps`, `[privacy] private_mode, agent_approval, audit_log_days`, and a `[hotkeys]` table of strings kept for reference.
 - **Values:** `agent_approval` takes `always`, `ask-once` (the default, per R3) or `never`, as the README lists them. Folders must be absolute or start with `~/`.
 - **Missing or unknown keys:** a missing file means all defaults. Unknown keys are ignored. In particular, `[recording] container` waits on open decision 3.
-- **Reloading:** the daemon reads the file again for each request. This meets "the daemon reloads on change" (5.5) with no file watcher. If the file is invalid, the request fails with `config_invalid`. There is no fallback to the last good config, so a mistake shows up at once.
+- **Reloading:** the daemon reads the file again for each request. This meets "the daemon reloads on change" (5.5) with no file watcher. If the file is invalid, the request fails with `config_invalid`, and the message gives the line and column. There is no fallback to the last good config, so a mistake shows up at once.
+- **Checking:** `pinakin config check` reads the file the same way, without the daemon. Without a file it says `ok`, and that the defaults apply. It doesn't report unknown keys, because they are allowed.
 - **Placement:** the config code is in `core`, so the UI can use it in M6.
 - **Scope:** M2 only *uses* `screenshot_dir` and `screenshot_format`. The other settings are parsed and validated now and used by their own milestones.
 
@@ -576,7 +577,7 @@ On Fedora 44 with niri, with one 1920×1080 monitor at scale 1, on 2026-12-23, a
 ### D102. One tarball, and one package per distro release, named for it
 **The source tarball.** `packaging/make-source.sh` makes `pinakin-VERSION.tar.gz` with `git archive HEAD | gzip -9n`, so the same commit always gives the same bytes (two runs on 653b65a gave the same sha256). Every package in CI and in a release is built from it: `build-package.sh KIND OUTDIR SOURCEDIR` unpacks it and builds there, and the rpm's spec comes from inside it. So the release's tarball is exactly what the packages were built from. Without a SOURCEDIR, `build-package.sh` tars the working tree instead, for local builds with uncommitted changes.
 
-**The releases.** One package per release, each built in a clean container of that release and install-tested in another (`packages.yml`, one job each):
+**The releases.** One package per release, each built in a clean container of that release and install-tested in another (`packages.yml`, one job each). *Since D128, also one for arm64, except for Arch.*
 
 | Release | Image | File (0.1.0) |
 | --- | --- | --- |
@@ -633,6 +634,17 @@ The AUR has no `pinakin`, `pinakin-bin` or `pinakin-git`, and Arch's repositorie
 ### D110. A signed apt repository: proposed, not built
 `docs/apt-repository.md` proposes one suite per Debian and Ubuntu release, made with reprepro, signed with a key used only for it, hosted as static files, and added by users as a deb822 `.sources` file whose `Signed-By` points into `/etc/apt/keyrings/`. All three releases package reprepro and have `/etc/apt/keyrings`. Nothing is built.
 
+### D128. arm64 packages, built on arm64 runners
+Every release but Arch has a second row in `packages.yml`. Its name ends in `-arm64` (job `fedora-44-arm64`, artifact `pkg-fedora-44-arm64`), and it runs on `ubuntu-24.04-arm`, which is free for public repositories. Docker takes the arm64 variant of the same image there, so the same scripts build and install-test the package natively. The x86_64 jobs and artifacts keep their names. The new jobs run at the same time as the others and take about as long, so the workflow isn't slower: the first dry run took 12 minutes.
+
+**Names.** rpmbuild and dpkg put the architecture in the file names: `…fc44.aarch64.rpm`, `…+deb13_arm64.deb`. `assemble.sh` has the arm64 packages in its list, so it fails when one is missing or an x86_64 package is in its place.
+
+**Arch has none.** `archlinux:latest` is x86_64 only; the other seven images have an arm64 variant (`docker buildx imagetools inspect`, 2026-12-28). Arch Linux ARM is a separate distro with its own repositories, so the PKGBUILD keeps `arch=('x86_64')` until someone has built it there.
+
+**One README command for both.** The README's commands use `$(uname -m)` for an rpm and `$(dpkg --print-architecture)` for a .deb. Seven more commands would make it long again (D111), and their links would be dead until the release after 0.2.0. The release notes are filled in from the real file names, so they have a command for each file.
+
+COPR (D108) and the apt proposal (D110) stay x86_64 only, as neither is set up. The arm64 packages have run in containers only, and nobody has captured with one yet.
+
 ## A shorter README (asked for on 2026-12-24)
 
 ### D111. The README is for setting up; the details live in docs/
@@ -644,7 +656,7 @@ The README now holds only what a new user needs:
 - a privacy summary and the known limits;
 - removing Pinakin, building from source, contributing and the licence.
 
-It went from 304 lines to about 150. Each distro's install command is the one from the release notes, in a collapsed block, so readers see only their own. The rest moved, word for word where it could:
+It went from 304 lines to about 150. Each distro's install command is the one from the release notes, in a collapsed block, so readers see only their own. *Since D128, one command serves both architectures.* The rest moved, word for word where it could:
 
 | What | Now in |
 | --- | --- |
@@ -863,6 +875,15 @@ The user asked for a website where people can download Pinakin and share it, wit
 
 **Problems** (a folder that can't be read, or isn't there) are collected with their paths, and the scan goes on.
 
+### D140. Library thumbnails
+**File managers' thumbnails are reused** when they are right: the freedesktop.org `x-large` or `xx-large` size (the others are smaller than a tile), with `Thumb::URI` matching the resolved path, `Thumb::MTime` the file's, and `Thumb::Size` too if it is there. Reusing one skips decoding a large file. Pinakin only reads that folder: writing to it would put thumbnails where the Library's folder list no longer controls them. Such a thumbnail is used even for an image too large to decode here.
+
+**Limits.** The header is read first, and an image over 100 megapixels, or over 400 MiB once decoded, is refused. Two are made at once (captures have four turns of their own), since each may hold a whole decoded photo, and photos over 24 megapixels are decoded one at a time: a progressive JPEG of 48 megapixels needs some 450 MB. glibc's mmap threshold is fixed at 128 KiB, so freed buffers go back to the system; without that, 200 large photos peaked at about 1.3 GB instead of 0.54 GB. A cached one is returned without waiting.
+
+**Cache.** A folder of its own, `thumbs/library`, at most 256 MiB, the oldest removed first down to nine tenths. The name covers the path, size and modification time, and the permission check (D138) runs before the cache is looked at.
+
+**Orientation.** The EXIF note is applied to the thumbnail. Videos are not turned by their rotation tag, as for captures.
+
 ### D147. The other GPU's VA-API encoder is used too
 GStreamer names the VA-API encoders of the first render node `vah264enc` and `vah264lpenc`, and puts the node in the names of the rest (`varenderD129h264enc`). On a laptop whose first GPU can't encode H.264, such as an AMD Ryzen 5600H with a Radeon RX 6500M, Pinakin found no hardware encoder and used x264. The installed `varenderD*h264enc` and `h264lpenc` encoders are now tried after `vah264enc` and `vah264lpenc`, and before x264. Like the others, each must encode a test clip first.
 
@@ -884,6 +905,35 @@ The CLI and the MCP server show the code as it is. The app is Linux-only for now
 **No security descriptor for the daemon's own pipe.** #94 suggested limiting that pipe to the current user. It wouldn't help with O25, where someone else creates the pipe. On our own pipe, the default permissions already give other users read access only (read back on Windows 11), so they can't send a request or add an instance of their own. All it would stop is an idle connection, for a hand-built descriptor and three more `unsafe` calls.
 
 **Checked** on Windows 11 (build 26300), without administrator rights. In the tests, `\\.\pipe\ntsvcs` is refused; the Service Control Manager serves it as LocalSystem. By hand, a process that nobody may open served the daemon's pipe name: `status`, `shot`, `toggle`, `private on` and an MCP tool call all gave `daemon_untrusted`, sent it 0 bytes and started no daemon. Not checked: a real second account, and a daemon started as administrator.
+
+### D148. System sound is read from the default output's monitor, as Opus
+
+- **Source.** The ScreenCast portal carries no sound. `pulsesrc` reads
+  `@DEFAULT_MONITOR@`, which PipeWire's PulseAudio service and PulseAudio
+  both provide. It does not supply the pipeline clock, so the video keeps the
+  clock it has without sound.
+- **Codec.** Opus at 128 kbit/s. `opusenc` is in gst-plugins-base on Arch,
+  Fedora, openSUSE, Debian and Ubuntu, so no new distro-specific encoder is
+  needed. AAC plays in more programs, but its GStreamer encoders
+  (`avenc_aac`, `voaacenc`, `fdkaacenc`) come from different optional
+  packages, as H.264 encoders do (D89). Both muxed into MP4 with our
+  `mp4mux` settings.
+- **Sync.** A fragmented MP4 starts every track at zero: a picture that began
+  2 s after the sound was written as if both began together. So both tracks
+  start with the pipeline: `videorate` repeats the first picture back to it,
+  as it does without sound, and `audiorate` puts silence before the first
+  sound and into any gap.
+- **Failures.** Asking for sound that can't be recorded refuses the recording
+  before the portal dialog. The dummy output a sound server adds when there is
+  no device counts as that. Sound that fails later ends its track, and the
+  picture is kept.
+
+### D149. Agent recordings have no sound
+
+No dialog asks about sound, and agent approval (D54) was given for the
+screen. So a recording an agent starts is silent, whatever `[recording]
+audio` says, and the MCP tools have no option for it. Letting agents record
+sound needs its own design.
 
 ## Monitors on Windows (2026-12-28)
 
