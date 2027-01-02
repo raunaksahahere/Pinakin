@@ -112,7 +112,7 @@ fn is_skipped(name: &OsStr) -> bool {
 /// [`Sort::Date`].
 ///
 /// A chosen folder may be a link, and is scanned whatever its name. Below it,
-/// hidden folders, [`SKIPPED_FOLDERS`] and all symbolic links are left out. A
+/// hidden folders, `node_modules`, `target` and all symbolic links are left out. A
 /// folder met twice, because chosen folders overlap, is read once.
 pub fn scan<P: AsRef<Path>>(folders: &[P]) -> Scan {
     let mut found = Scan { entries: Vec::new(), unreadable: Vec::new() };

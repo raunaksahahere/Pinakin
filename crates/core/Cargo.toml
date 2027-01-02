@@ -7,6 +7,8 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+# The CLI turns it on, for options whose values are an enum of this crate.
+clap = { workspace = true, optional = true }
 tokio.workspace = true
 thiserror.workspace = true
 chrono.workspace = true
@@ -16,6 +18,10 @@ serde.workspace = true
 toml.workspace = true
 image.workspace = true
 tracing.workspace = true
+
+# The region maths, in tests/geometry.rs.
+[dev-dependencies.proptest]
+workspace = true
 
 # Capture on Linux: the desktop portal over D-Bus, the monitor layout from
 # Wayland, and recording with GStreamer and PipeWire. Other systems build
@@ -31,6 +37,10 @@ gstreamer-video.workspace = true
 gstreamer-allocators.workspace = true
 # The ScreenCast restore tokens.
 serde_json.workspace = true
+
+# The monitor layout on Windows (D125).
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

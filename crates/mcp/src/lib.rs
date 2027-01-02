@@ -196,9 +196,18 @@ impl Pinakin {
         }
     }
 
-    #[tool(description = "Take a screenshot and return it as an image, with its file path and capture id. \
+    #[tool(
+        description = "Take a screenshot and return it as an image, with its file path and capture id. \
         Pass `display` or `region`; without them the call fails with `scope_denied` unless the user \
-        allowed full-display capture.")]
+        allowed full-display capture.",
+        annotations(
+            title = "Take a screenshot",
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
     async fn screenshot(
         &self,
         peer: Peer<RoleServer>,
@@ -232,10 +241,19 @@ impl Pinakin {
         )
     }
 
-    #[tool(description = "Start recording the screen to an MP4 file. Returns the recording id. \
+    #[tool(
+        description = "Start recording the screen to an MP4 file. Returns the recording id. \
         Pass `display` or `region` (at least 32x32); without them the call fails with `scope_denied` \
         unless the user allowed full-display capture, and then the user picks a monitor. Only one \
-        recording runs at a time; stop it with `record_stop`.")]
+        recording runs at a time; stop it with `record_stop`.",
+        annotations(
+            title = "Start a recording",
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
     async fn record_start(
         &self,
         peer: Peer<RoleServer>,
@@ -248,6 +266,7 @@ impl Pinakin {
                     region: p.region.map(Rect::from),
                     fps: p.fps,
                     dir: None,
+                    audio: None,
                 };
                 let request = Request::RecordStart(args);
                 match self.call(agent(&peer, "record_start"), request).await? {
@@ -261,8 +280,17 @@ impl Pinakin {
         )
     }
 
-    #[tool(description = "Stop a recording and finish its file. Returns the file path, duration in seconds \
-        and size in bytes. Use `extract_frames` to look at it.")]
+    #[tool(
+        description = "Stop a recording and finish its file. Returns the file path, duration in seconds \
+        and size in bytes. Use `extract_frames` to look at it.",
+        annotations(
+            title = "Stop a recording",
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
     async fn record_stop(
         &self,
         peer: Peer<RoleServer>,
@@ -285,7 +313,16 @@ impl Pinakin {
         )
     }
 
-    #[tool(description = "List the recordings in progress, with their ids and elapsed seconds.")]
+    #[tool(
+        description = "List the recordings in progress, with their ids and elapsed seconds.",
+        annotations(
+            title = "Show recordings in progress",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
     async fn record_status(&self, peer: Peer<RoleServer>) -> Result<CallToolResult, ErrorData> {
         finish(
             async {
@@ -301,8 +338,17 @@ impl Pinakin {
         )
     }
 
-    #[tool(description = "Return the most recent screenshots as images, newest first, each preceded by \
-        its id and path. Includes screenshots the user took.")]
+    #[tool(
+        description = "Return the most recent screenshots as images, newest first, each preceded by \
+        its id and path. Includes screenshots the user took.",
+        annotations(
+            title = "Look at recent screenshots",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
     async fn latest_screenshots(
         &self,
         peer: Peer<RoleServer>,
@@ -342,8 +388,17 @@ impl Pinakin {
         )
     }
 
-    #[tool(description = "Return frames of a recording at the given times (seconds) as images. \
-        The path must be a Pinakin recording, as given by `record_stop` or `list_captures`.")]
+    #[tool(
+        description = "Return frames of a recording at the given times (seconds) as images. \
+        The path must be a Pinakin recording, as given by `record_stop` or `list_captures`.",
+        annotations(
+            title = "Look at frames of a recording",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
     async fn extract_frames(
         &self,
         peer: Peer<RoleServer>,
@@ -386,7 +441,14 @@ impl Pinakin {
     }
 
     #[tool(
-        description = "List the monitors: name, position and size in logical coordinates, and scale (0 if unknown)."
+        description = "List the monitors: name, position and size in logical coordinates, and scale (0 if unknown).",
+        annotations(
+            title = "List monitors",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn list_displays(&self, peer: Peer<RoleServer>) -> Result<CallToolResult, ErrorData> {
         finish(
@@ -415,8 +477,17 @@ impl Pinakin {
         )
     }
 
-    #[tool(description = "List recent screenshots and recordings, newest first, with id, kind, path, \
-        size, modification time and, for screenshots, image size.")]
+    #[tool(
+        description = "List recent screenshots and recordings, newest first, with id, kind, path, \
+        size, modification time and, for screenshots, image size.",
+        annotations(
+            title = "List screenshots and recordings",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
     async fn list_captures(
         &self,
         peer: Peer<RoleServer>,

@@ -16,7 +16,7 @@ use pinakin_core::{Display, Rect};
 use pinakin_daemon::recording::VideoSource;
 use pinakin_daemon::server::{self, Options, Started};
 use pinakin_mcp::{Launcher, Pinakin};
-use rmcp::model::{CallToolRequestParams, CallToolResult, ContentBlock};
+use rmcp::model::{CallToolRequestParams, CallToolResult, ContentBlock, ToolAnnotations};
 use rmcp::service::RunningService;
 use rmcp::{RoleClient, ServiceExt};
 use serde_json::{Value, json};
@@ -200,6 +200,43 @@ async fn all_tools_from_the_plan_are_offered() {
     assert_eq!(info.server_info.as_ref().unwrap().name, "pinakin");
     assert!(info.instructions.as_deref().unwrap_or_default().contains("list_displays"));
     h.stop().await;
+}
+
+/// Clients read these hints to decide how carefully to ask the user. A new
+/// tool fails here until it has all of them and a line in the table.
+#[tokio::test(flavor = "multi_thread")]
+async fn every_tool_has_annotations() {
+    let table = [
+        // name, title, read-only, destructive, idempotent
+        ("extract_frames", "Look at frames of a recording", true, false, true),
+        ("latest_screenshots", "Look at recent screenshots", true, false, true),
+        ("list_captures", "List screenshots and recordings", true, false, true),
+        ("list_displays", "List monitors", true, false, true),
+        ("record_start", "Start a recording", false, false, false),
+        ("record_status", "Show recordings in progress", true, false, true),
+        ("record_stop", "Stop a recording", false, false, true),
+        ("screenshot", "Take a screenshot", false, false, false),
+    ];
+    // Listing the tools needs no daemon.
+    let tmp = tempfile::tempdir().unwrap();
+    let client = connect(Pinakin::new(tmp.path().join("missing.sock"), no_launch())).await;
+    let tools = client.list_all_tools().await.unwrap();
+    for tool in &tools {
+        let name = &*tool.name;
+        let Some(&(_, title, read_only, destructive, idempotent)) = table.iter().find(|row| row.0 == name)
+        else {
+            panic!("{name} is not in the table");
+        };
+        let expected = ToolAnnotations::with_title(title)
+            .read_only(read_only)
+            .destructive(destructive)
+            .idempotent(idempotent)
+            // No tool reaches outside this machine.
+            .open_world(false);
+        assert_eq!(tool.annotations.as_ref(), Some(&expected), "{name}");
+    }
+    assert_eq!(tools.len(), table.len());
+    let _ = client.cancel().await;
 }
 
 /// M4: the agent captures a screenshot and gets the image.

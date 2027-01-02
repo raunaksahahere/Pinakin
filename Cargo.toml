@@ -8,7 +8,7 @@ default-members = ["crates/core", "crates/daemon", "crates/library", "crates/mcp
 [workspace.package]
 version = "0.2.0"
 edition = "2024"
-rust-version = "1.89"
+rust-version = "1.92"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/youngoat911/pinakin"
 
@@ -32,7 +32,9 @@ wayland-protocols = { version = "0.32", features = ["client", "unstable"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 clap = { version = "4", features = ["derive"] }
+clap_complete = "4"
 tempfile = "3"
+proptest = { version = "1", default-features = false, features = ["std"] }
 futures-util = { version = "0.3", default-features = false }
 gstreamer = "0.25"
 gstreamer-app = "0.25"
@@ -42,3 +44,5 @@ rmcp = { version = "3.16", default-features = false, features = ["server", "clie
 schemars = "1"
 base64 = "0.23"
 toml_edit = "0.25"
+# Win32 calls, at the version tokio uses (D125, D146).
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_Security", "Win32_System_Pipes", "Win32_System_Threading", "Win32_UI_HiDpi"] }

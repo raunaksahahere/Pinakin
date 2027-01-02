@@ -14,6 +14,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use gtk::glib;
 use image::{DynamicImage, ImageDecoder, ImageReader};
 use pinakin_core::Config;
+use pinakin_library::{MediaKind, kind_of};
 use tokio::sync::{Mutex as AsyncMutex, Semaphore};
 
 use crate::error::{Result, UiError};
@@ -225,7 +226,7 @@ fn failed(file: &Path, why: &dyn std::fmt::Display) -> UiError {
 }
 
 fn is_video(file: &Path) -> bool {
-    file.extension().is_some_and(|e| e.eq_ignore_ascii_case("mp4"))
+    kind_of(file) == Some(MediaKind::Video)
 }
 
 /// Makes glibc give large buffers back when they are freed. By default it

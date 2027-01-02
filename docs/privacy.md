@@ -40,6 +40,24 @@ or sandbox without access to your session, or on another machine.
   captures goes to that agent, and from there to its model provider, under
   that provider's terms.
 
+## Sound
+
+Sound can hold more than the screen shows, and no portal dialog asks about
+it. So recordings have none until you turn it on, with
+`pinakin toggle --audio system` or `audio = "system"` under `[recording]`.
+Once it is in the config, every recording you start has it, from the app, the
+tray and your keybinds too; `pinakin status` says when one does.
+
+It is everything your default output plays, such as the other side of a
+call or a notification, whichever monitor or region you record. Your
+microphone is not recorded.
+
+A recording an agent starts over MCP is silent, whatever the config says or
+the request asks. As with approval, this is not a security boundary: a
+program that can run commands as you can run `pinakin toggle` itself.
+
+The audit log says whether each recording had sound.
+
 ## The Library and your own files
 
 The Library page shows photos and videos already on your computer in the folders you choose.

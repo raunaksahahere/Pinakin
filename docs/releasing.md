@@ -5,9 +5,9 @@ A release starts with a tag. Pushing a tag such as `v0.1.0` runs
 
 1. checks that the tag and every file that names the version agree
    (`packaging/check-version.sh`);
-2. runs CI (formatting, clippy, every test) and the package workflow: the
-   source tarball, then a package for each distro, each built and
-   install-tested in a clean container of that distro;
+2. runs CI (formatting, clippy, API docs, every test) and the package
+   workflow: the source tarball, then a package for each distro, each built
+   and install-tested in a clean container of that distro;
 3. only if all of that passes, collects the release files, writes
    `SHA256SUMS` and the release notes, makes a signed build attestation for
    each file, and uploads them to a **draft** release.
@@ -29,6 +29,9 @@ The files in each release:
 | `pinakin-VERSION.tar.gz` | the source; every package is built from it |
 | `PKGBUILD` | Arch's build file, with the tarball's sha256; the AUR gets this one |
 | `SHA256SUMS` | the sha256 of every other file |
+
+Every package but Arch's also comes for arm64 (D128). Its name has `aarch64`
+instead of `x86_64`, or `arm64` instead of `amd64` for a .deb.
 
 ## Choosing the version
 
@@ -74,6 +77,7 @@ refuses a tag that doesn't match:
 | `packaging/rpm/pinakin.spec` | `Version:`, and a new entry at the top of `%changelog`, ending in `- VERSION-1` |
 | `packaging/arch/PKGBUILD` | `pkgver=` |
 | `packaging/release/notes.md` | "Changes in this release", and "Known limits" against [release-checklist.md](release-checklist.md) |
+| `CHANGELOG.md` | move what is under `## [Unreleased]` under a new `## [VERSION] - YYYY-MM-DD` heading below it, and point the `[Unreleased]` and `[VERSION]` links at the bottom at the new tag |
 | `README.md` | the version in the status line and in every install command; the links work once the release is published |
 
 Keep `Release: 1` in the spec and `pkgrel=1` in the PKGBUILD; the .deb's
@@ -82,11 +86,13 @@ version, since a tag can't be moved once its release is published.
 
 Also check which Fedora releases are supported, at
 <https://bodhi.fedoraproject.org/releases/?state=current>. If it has
-changed, update the list in four places: the matrix in
+changed, update the list in five places: the matrix in
 `.github/workflows/packages.yml`, the list at the top of
 `packaging/release/assemble.sh`, the table in [install.md](install.md),
-and the install commands in the README. The same goes for a new Ubuntu LTS
-or Debian stable.
+the install commands in the README, and the website's distro picker in
+`website/lib/distros.ts`. The first two have a line for x86_64 and one
+for arm64. The same goes for a new Ubuntu LTS or Debian
+stable.
 
 ## 2. Check
 
@@ -94,6 +100,7 @@ or Debian stable.
 packaging/check-version.sh v0.1.0
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo test --workspace --locked
 ```
 
@@ -158,7 +165,7 @@ gh attestation verify pinakin-0.1.0.tar.gz --repo youngoat911/pinakin \
   --signer-workflow youngoat911/pinakin/.github/workflows/release.yml
 ```
 
-- There are 11 files: 8 packages, the tarball, the PKGBUILD and
+- There are 18 files: 15 packages, the tarball, the PKGBUILD and
   `SHA256SUMS`.
 - Every sum is OK, and the attestation verifies.
 - Install your distro's package and run the session checks, if you didn't
