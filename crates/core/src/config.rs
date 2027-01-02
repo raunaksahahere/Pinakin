@@ -42,6 +42,28 @@ impl std::str::FromStr for ImageFormat {
     }
 }
 
+/// What sound a recording gets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RecordAudio {
+    #[default]
+    Off,
+    /// What the computer plays.
+    System,
+}
+
+impl std::str::FromStr for RecordAudio {
+    type Err = String;
+
+    fn from_str(s: &str) -> std::result::Result<Self, String> {
+        match s {
+            "off" => Ok(RecordAudio::Off),
+            "system" => Ok(RecordAudio::System),
+            other => Err(format!("unknown audio source {other:?}; use off or system")),
+        }
+    }
+}
+
 /// Agent approval policy (5.4, R3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -91,11 +113,14 @@ impl Default for Output {
 pub struct Recording {
     #[serde(deserialize_with = "de_fps")]
     pub fps: u32,
+    /// Off unless the user turns it on; recordings an agent starts never
+    /// have sound.
+    pub audio: RecordAudio,
 }
 
 impl Default for Recording {
     fn default() -> Self {
-        Recording { fps: 30 }
+        Recording { fps: 30, audio: RecordAudio::Off }
     }
 }
 
@@ -238,6 +263,7 @@ mod tests {
         assert_eq!(c.output.screenshot_format, ImageFormat::Png);
         assert!(c.output.preview);
         assert_eq!(c.recording.fps, 30);
+        assert_eq!(c.recording.audio, RecordAudio::Off);
         assert_eq!(c.privacy.agent_approval, AgentApproval::AskOnce);
         assert_eq!(c.privacy.audit_log_days, 30);
         assert!(!c.privacy.private_mode);
@@ -282,6 +308,7 @@ screenshot_format = "jpg"
 preview = false
 [recording]
 fps = 60
+audio = "system"
 [privacy]
 private_mode = true
 agent_approval = "always"
@@ -294,6 +321,7 @@ audit_log_days = 7
         assert_eq!(c.output.screenshot_format, ImageFormat::Jpeg);
         assert!(!c.output.preview);
         assert_eq!(c.recording.fps, 60);
+        assert_eq!(c.recording.audio, RecordAudio::System);
         assert!(c.privacy.private_mode);
         assert_eq!(c.privacy.agent_approval, AgentApproval::Always);
         assert_eq!(c.privacy.audit_log_days, 7);
@@ -308,6 +336,7 @@ audit_log_days = 7
             "[output]\nscreenshot_dir = \"relative/dir\"",
             "[recording]\nfps = 0",
             "[recording]\nfps = 121",
+            "[recording]\naudio = \"mic\"",
             "[privacy]\nagent_approval = \"sometimes\"",
             "not toml",
         ] {

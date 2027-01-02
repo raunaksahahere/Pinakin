@@ -4,6 +4,7 @@ use std::process::ExitCode;
 
 use clap::builder::RangedU64ValueParser;
 use clap::{Args, Parser, Subcommand, ValueEnum};
+use pinakin_core::config::RecordAudio;
 use pinakin_core::{Config, ImageFormat, Rect};
 use pinakin_daemon::client::{self, ClientError, START_TIMEOUT};
 use pinakin_daemon::protocol;
@@ -113,6 +114,11 @@ struct ToggleArgs {
     /// Output folder (default from config, else $XDG_VIDEOS_DIR/Pinakin).
     #[arg(long, value_name = "DIR", value_hint = clap::ValueHint::DirPath)]
     dir: Option<PathBuf>,
+
+    /// Record sound too: off, or system for what the computer plays (default
+    /// from config, else off).
+    #[arg(long, value_name = "SOURCE")]
+    audio: Option<RecordAudio>,
 }
 
 fn parse_fps(s: &str) -> Result<u32, String> {
@@ -238,6 +244,7 @@ async fn toggle(args: ToggleArgs, verbose: bool) -> ExitCode {
                 region: args.region,
                 fps: args.fps,
                 dir,
+                audio: args.audio,
             })
             .by(me());
             match client::call_or_start(&socket, &start, || spawn_daemon(verbose), START_TIMEOUT).await {
@@ -260,6 +267,9 @@ async fn toggle(args: ToggleArgs, verbose: bool) -> ExitCode {
                 r.duration_secs,
                 r.size_bytes
             );
+            if let Some(warning) = r.warning {
+                eprintln!("pinakin: warning: {warning}");
+            }
             ExitCode::SUCCESS
         }
         Ok(Response::Ok(other)) => fail("daemon_protocol", format!("unexpected reply {other:?}")),
@@ -394,7 +404,13 @@ async fn status() -> ExitCode {
                 [] => println!("recording: none"),
                 recordings => {
                     for r in recordings {
-                        println!("recording: {} ({:.0} s, {} fps)", r.path.display(), r.elapsed_secs, r.fps);
+                        let sound = if r.audio { ", with system audio" } else { "" };
+                        println!(
+                            "recording: {} ({:.0} s, {} fps{sound})",
+                            r.path.display(),
+                            r.elapsed_secs,
+                            r.fps
+                        );
                     }
                 }
             }

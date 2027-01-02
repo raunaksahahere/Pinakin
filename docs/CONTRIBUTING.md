@@ -127,7 +127,7 @@ Everything goes through the daemon, which owns the portal sessions and recording
 - **No network access and no telemetry.** Pinakin never talks to the internet.
 - **Agents ask first.** Anything that lets an agent see more of the screen must go through private mode, scope and approval (decisions D54 to D56).
 - **The audit log never holds image data,** only paths, sizes and counts.
-- **Out of scope for v1:** "Not planned for v1" under Known limits in the [README](../README.md#known-limits) lists ideas that wait until after v1, such as audio, editing recordings and cloud upload. Please open an issue to discuss before working on one.
+- **Out of scope for v1:** "Not planned for v1" under Known limits in the [README](../README.md#known-limits) lists ideas that wait until after v1, such as the microphone, editing recordings and cloud upload. Please open an issue to discuss before working on one.
 
 ### Style
 
