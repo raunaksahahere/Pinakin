@@ -193,7 +193,8 @@ fn main() -> ExitCode {
         approvals_path: pinakin_daemon::approval::default_path(),
         autostart_path: pinakin_app::autostart::default_path(),
         thumbs_dir: pinakin_app::thumbs::default_dir(),
-        library_thumbs: LibraryThumbs::in_user_cache().map(Arc::new),
+        library_thumbs: LibraryThumbs::in_user_cache()
+            .map(|thumbs| Arc::new(thumbs.with_images(library_images.clone()))),
         library_images,
         pinakin_cmd,
         tray: Mutex::new(None),

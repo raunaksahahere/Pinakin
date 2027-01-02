@@ -893,6 +893,7 @@ The user asked for a website where people can download Pinakin and share it, wit
 - **A `library:` URI scheme** serves the files and checks the folder list on every request. Tauri's asset scope would keep a file allowed after its folder was removed.
 - **The cache** holds at most 512 MiB, least recently used out first. Its names are hashes of path, size and modification time.
 - **Colour.** The converted JPEG or PNG keeps the ICC profile supplied by the decoder. Without it, a Display P3 photo can look dull.
+- **Thumbnails** (D140) of these formats are made from the same helper's output, within the same limits. The converted copy made on the way isn't kept, so scrolling doesn't fill its cache.
 
 ## The daemon's pipe on Windows (2026-12-27)
 

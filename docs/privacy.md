@@ -76,7 +76,8 @@ may use, the scanner that lists them, and can make their thumbnails.
 - **Thumbnails** are made only when the page asks, for files that pass this
   check. They are kept in `~/.cache/pinakin/thumbs/library`, at most 256 MiB.
   Pinakin also reads the thumbnails your file manager keeps in
-  `~/.cache/thumbnails`, and never writes there.
+  `~/.cache/thumbnails`, and never writes there. A HEIC, TIFF, JPEG XL or AVIF
+  picture is decoded for its thumbnail without keeping a converted copy.
 - **Removing a folder** from the list doesn't delete the thumbnails already
   made of it. They stay in the cache until newer ones push them out. Pinakin no
   longer hands them out, since the folder list is checked first. To remove them

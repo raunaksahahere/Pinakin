@@ -5,9 +5,11 @@
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use pinakin_app::library_images::{Kind, LibraryImages, Limits};
+use pinakin_app::library_thumbs::{self, LibraryThumbs};
 use pinakin_core::Config;
 use pinakin_core::config::Library;
 
@@ -252,4 +254,29 @@ fn both_converted_formats_keep_the_colour_profile() {
             .unwrap();
         assert_eq!(decoder.icc_profile().unwrap().as_deref(), Some(&profile[..]));
     }
+}
+
+#[tokio::test]
+async fn a_picture_the_app_cannot_decode_gets_a_thumbnail_from_the_helper() {
+    let mut f = Fixture::new();
+    let photo = f.file("scan.tif", TIFF);
+    let thumbs = |name: &str, images: LibraryImages| {
+        let dir = f.tmp.path().join(name);
+        Arc::new(
+            LibraryThumbs::new(dir, None, library_thumbs::Limits::default()).with_images(Arc::new(images)),
+        )
+    };
+    let real = thumbs("thumbs", f.images(Limits::default()));
+    let made = real.clone().request(photo.clone(), f.config.clone()).await.unwrap();
+    let picture = image::open(&made).unwrap();
+    assert_eq!((picture.width(), picture.height()), (64, 64));
+    assert!(f.cached().is_empty(), "no converted copy is kept for a thumbnail");
+
+    let broken = thumbs("none", f.fake("exit 1", Limits::default()));
+    let error = broken.request(photo.clone(), f.config.clone()).await.unwrap_err();
+    assert_eq!(error.code, "decoder_missing");
+
+    f.config.library.folders.clear();
+    let error = real.request(photo, f.config.clone()).await.unwrap_err();
+    assert_eq!(error.code, "path_not_allowed");
 }

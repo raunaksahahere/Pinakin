@@ -116,7 +116,7 @@ impl Kind {
     }
 
     /// What `path`'s name says, for the kinds [`Kind::sample`] knows.
-    fn decoded_by_name(path: &Path) -> Option<Kind> {
+    pub(crate) fn decoded_by_name(path: &Path) -> Option<Kind> {
         let extension = path.extension()?.to_str()?.to_ascii_lowercase();
         match extension.as_str() {
             "avif" => Some(Kind::Avif),
@@ -195,6 +195,16 @@ impl LibraryImages {
 
     /// The file decoded to PNG or JPEG, from the cache when it was before.
     pub fn converted(&self, path: &Path, config: &Config) -> Result<Picture> {
+        self.convert(path, config, true)
+    }
+
+    /// As [`LibraryImages::converted`], but a new copy isn't kept: a thumbnail
+    /// has its own cache, and scrolling would fill this one.
+    pub(crate) fn for_thumbnail(&self, path: &Path, config: &Config) -> Result<Picture> {
+        self.convert(path, config, false)
+    }
+
+    fn convert(&self, path: &Path, config: &Config, keep: bool) -> Result<Picture> {
         let (real, file, kind) = self.open(path, config)?;
         let sample = kind.sample().ok_or_else(|| {
             UiError::new("image_unreadable", format!("This {} image could not be shown.", kind.name()))
@@ -210,7 +220,9 @@ impl LibraryImages {
         }
         match self.decode(Stdio::from(file), None) {
             Ok(picture) => {
-                self.keep(&key, &picture);
+                if keep {
+                    self.keep(&key, &picture);
+                }
                 Ok(picture)
             }
             Err(failure) => Err(self.explain(kind, sample, failure)),
