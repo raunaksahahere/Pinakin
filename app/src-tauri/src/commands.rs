@@ -166,7 +166,11 @@ pub async fn thumbnail(app: AppHandle, path: PathBuf) -> Result<PathBuf> {
 /// A Library file belongs to the user. Send it to the desktop Trash.
 #[tauri::command]
 pub async fn library_trash(app: AppHandle, path: PathBuf) -> Result<()> {
-    blocking(move || pinakin_app::library::trash_file(&path, &config(&app.state::<AppState>())?)).await
+    blocking(move || {
+        let state = app.state::<AppState>();
+        pinakin_app::library::trash_file(&path, &config(&state)?, state.library_thumbs.as_deref())
+    })
+    .await
 }
 
 /// A Library file's thumbnail, made when the page asks for it.

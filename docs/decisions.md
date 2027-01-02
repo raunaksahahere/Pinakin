@@ -889,8 +889,10 @@ The user asked for a website where people can download Pinakin and share it, wit
 The Library checks the path against the current folder list before calling
 GIO's Trash operation. If the desktop or volume cannot trash the file, the
 app reports the failure and has no permanent-delete fallback. Captures use
-their existing delete command. Private Library derivatives are removed only
-after a successful move once the thumbnail and conversion caches land.
+their existing delete command. After a successful move, and only then,
+Pinakin removes its own thumbnail of the file (D140). The file manager's
+thumbnails are left alone. The converted copies of D141 still have to be
+removed here once they land.
 
 ## The daemon's pipe on Windows (2026-12-27)
 
