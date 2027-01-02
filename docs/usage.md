@@ -14,7 +14,7 @@ pinakin config path   # print where the config file is
 pinakin config check  # check the config file for mistakes
 ```
 
-`shot` and `toggle` take `--display NAME` or `--region X,Y,W,H` (compositor coordinates). `toggle` also takes `--fps N` (1 to 120). Without `--display` or `--region`, `toggle` records the monitor you choose in the portal dialog. After the first time, Pinakin remembers your choice and skips the dialog. Recordings are saved as MP4 (H.264) in `~/Videos/Pinakin/`.
+`shot` and `toggle` take `--display NAME` or `--region X,Y,W,H` (compositor coordinates). `toggle` also takes `--fps N` (1 to 120) and `--audio system` ([sound](#recording-sound)). Without `--display` or `--region`, `toggle` records the monitor you choose in the portal dialog. After the first time, Pinakin remembers your choice and skips the dialog. Recordings are saved as MP4 (H.264) in `~/Videos/Pinakin/`.
 
 Display- and region-scoped recordings require the portal to report the shared monitor's position and size; otherwise they fail with `source_unverified`. Scoped screenshots, and areas selected with `pinakin-app --select`, are unavailable when display scales differ or cannot be determined, because their crop cannot be verified safely.
 
@@ -24,6 +24,25 @@ Display- and region-scoped recordings require the portal to report the shared mo
 2026-12-29 14:05:40  recording    8.3 MB  /home/you/Videos/Pinakin/pinakin-2026-12-29_14-05-12.mp4
 2026-12-29 14:03:11  screenshot   412 kB  /home/you/Pictures/Pinakin/pinakin-2026-12-29_14-03-11.png
 ```
+
+## Recording sound
+
+Recordings have no sound unless you ask for it:
+
+```sh
+pinakin toggle --audio system   # record what the computer plays, too
+```
+
+To have it every time, including from the app, the tray and your keybinds, set `audio = "system"` under `[recording]` ([Configuration](#configuration)). `--audio off` leaves it out for one recording.
+
+- This is the sound of your default output: music, videos, the other people in a call. It is not your microphone.
+- It records all of that output, also when you record one monitor or a region.
+- The sound is Opus, in the same MP4 file. mpv, VLC, Firefox and Chrome play it; some other players and editors play the picture without the sound.
+- If the sound can't be recorded, for example because there is no output device, the recording doesn't start and fails with `audio_unavailable`.
+- If the sound stops during a recording, for example because the sound server restarted, the picture carries on, and stopping prints a warning.
+- Recordings that an agent starts never have sound. See [privacy.md](privacy.md#sound).
+
+It needs PipeWire's PulseAudio service (`pipewire-pulse`), or PulseAudio.
 
 ## The desktop app
 
@@ -90,6 +109,7 @@ preview        = true             # show each capture in the corner of the scree
 
 [recording]
 fps       = 30
+audio     = "off"                 # "system" records what the computer plays
 container = "mp4"
 
 [privacy]

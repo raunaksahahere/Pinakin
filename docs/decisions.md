@@ -894,6 +894,35 @@ The CLI and the MCP server show the code as it is. The app is Linux-only for now
 
 **Checked** on Windows 11 (build 26300), without administrator rights. In the tests, `\\.\pipe\ntsvcs` is refused; the Service Control Manager serves it as LocalSystem. By hand, a process that nobody may open served the daemon's pipe name: `status`, `shot`, `toggle`, `private on` and an MCP tool call all gave `daemon_untrusted`, sent it 0 bytes and started no daemon. Not checked: a real second account, and a daemon started as administrator.
 
+### D148. System sound is read from the default output's monitor, as Opus
+
+- **Source.** The ScreenCast portal carries no sound. `pulsesrc` reads
+  `@DEFAULT_MONITOR@`, which PipeWire's PulseAudio service and PulseAudio
+  both provide. It does not supply the pipeline clock, so the video keeps the
+  clock it has without sound.
+- **Codec.** Opus at 128 kbit/s. `opusenc` is in gst-plugins-base on Arch,
+  Fedora, openSUSE, Debian and Ubuntu, so no new distro-specific encoder is
+  needed. AAC plays in more programs, but its GStreamer encoders
+  (`avenc_aac`, `voaacenc`, `fdkaacenc`) come from different optional
+  packages, as H.264 encoders do (D89). Both muxed into MP4 with our
+  `mp4mux` settings.
+- **Sync.** A fragmented MP4 starts every track at zero: a picture that began
+  2 s after the sound was written as if both began together. So both tracks
+  start with the pipeline: `videorate` repeats the first picture back to it,
+  as it does without sound, and `audiorate` puts silence before the first
+  sound and into any gap.
+- **Failures.** Asking for sound that can't be recorded refuses the recording
+  before the portal dialog. The dummy output a sound server adds when there is
+  no device counts as that. Sound that fails later ends its track, and the
+  picture is kept.
+
+### D149. Agent recordings have no sound
+
+No dialog asks about sound, and agent approval (D54) was given for the
+screen. So a recording an agent starts is silent, whatever `[recording]
+audio` says, and the MCP tools have no option for it. Letting agents record
+sound needs its own design.
+
 ## Monitors on Windows (2026-12-28)
 
 ### D125. How Windows monitors are named and measured
