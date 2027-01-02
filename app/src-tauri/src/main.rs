@@ -18,12 +18,13 @@ mod tray;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use pinakin_app::agents;
 use pinakin_app::library_images::{self, LibraryImages};
+use pinakin_app::library_thumbs::LibraryThumbs;
 use pinakin_app::select::Mode;
 use pinakin_app::status::StatusView;
 use tauri::{Emitter, Manager, RunEvent, WindowEvent};
@@ -43,7 +44,8 @@ pub struct AppState {
     /// The autostart entry, `~/.config/autostart/…` (D92).
     pub autostart_path: Option<PathBuf>,
     pub thumbs_dir: Option<PathBuf>,
-    pub library_images: LibraryImages,
+    pub library_images: Arc<LibraryImages>,
+    pub library_thumbs: Option<Arc<LibraryThumbs>>,
     /// How agents should run Pinakin: `pinakin`, or a full path.
     pub pinakin_cmd: String,
     pub tray: Mutex<Option<tray::Tray>>,
@@ -178,6 +180,12 @@ fn main() -> ExitCode {
     };
     let pinakin = daemon::find_pinakin();
     let pinakin_cmd = agents::pinakin_command(pinakin.as_deref(), agents::search_path().as_deref());
+    // This running program, even if it was replaced on disk since.
+    let library_images = Arc::new(LibraryImages::new(
+        library_images::default_dir(),
+        PathBuf::from("/proc/self/exe"),
+        Default::default(),
+    ));
     let state = AppState {
         daemon: daemon::Daemon::new(pinakin, args.verbose),
         config_path,
@@ -185,12 +193,8 @@ fn main() -> ExitCode {
         approvals_path: pinakin_daemon::approval::default_path(),
         autostart_path: pinakin_app::autostart::default_path(),
         thumbs_dir: pinakin_app::thumbs::default_dir(),
-        library_images: LibraryImages::new(
-            library_images::default_dir(),
-            // This running program, even if it was replaced on disk since.
-            PathBuf::from("/proc/self/exe"),
-            Default::default(),
-        ),
+        library_thumbs: LibraryThumbs::in_user_cache().map(Arc::new),
+        library_images,
         pinakin_cmd,
         tray: Mutex::new(None),
         status: Mutex::new(StatusView::from(None)),
@@ -239,6 +243,7 @@ fn main() -> ExitCode {
             commands::captures,
             commands::thumbnail,
             commands::library_image_prepare,
+            commands::library_thumbnail,
             commands::delete_capture,
             commands::view_capture,
             commands::open_capture,

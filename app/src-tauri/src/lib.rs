@@ -9,6 +9,7 @@ pub mod gallery;
 pub mod hiding;
 pub mod library;
 pub mod library_images;
+pub mod library_thumbs;
 pub mod recent;
 pub mod select;
 pub mod settings;
